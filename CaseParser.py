@@ -7,8 +7,6 @@ Builds typed CaseModels objects, then serializes them for dict based callers.
 
 from __future__ import annotations
 
-import calendar
-from datetime import date, timedelta
 from typing import Any, Dict, List, Optional, Set
 
 from CaseModels import (
@@ -35,6 +33,7 @@ from CaseModels import (
     RecoveryDetails,
     ValueRange,
 )
+import CaseTimeFrames as case_time_frames
 
 # Keys tried, in order, to turn a NamUs lookup object ({"name": ...}) into text.
 _NAME_KEYS = ("displayName", "name", "label", "value", "description")
@@ -161,89 +160,6 @@ class CaseParser:
         except (TypeError, ValueError):
             return None
 
-    @staticmethod
-    def _to_year(value: Any) -> Optional[int]:
-        """Year bound with the NamUs sentinel cleaned.
-
-        NamUs stores 0 for an unknown year bound (6 of 40 live cases carried
-        estimatedYearOfDeathFrom=0 with the other bound equal to the year the
-        remains were found), and 0 is not a real year, so it becomes unknown.
-        """
-        year = CaseParser._to_int(value)
-        return year if year is not None and year > 0 else None
-
-    def _year_range(self, from_value: Any, to_value: Any) -> ValueRange:
-        """A year range carrying exactly what NamUs sent.
-
-        Eleanor's rule (2026-12-05, "only sent years"): sentinel 0s are dropped
-        and nothing is invented, so there is no floor year, no found-year cap,
-        and no bound flipping. A lone known year stays an open range for matching
-        (`overlaps` treats the unknown side as unbounded) while the JSON keeps the
-        missing bound null, and the report shows the bare sent year. Two unknown
-        bounds give an empty range that is omitted rather than inventing a year.
-        """
-        return ValueRange(
-            self._to_year(from_value),
-            self._to_year(to_value),
-        )
-
-    def _derived_death_year(self, desc: Dict[str, Any], date_found: Any) -> ValueRange:
-        """Estimate a year of death from the PMI and the date found.
-
-        Used only when NamUs sent no year-of-death bound at all (Eleanor's rule,
-        2026-12-05: "has no death date year, use Postmortem Interval and Date
-        Found when applicable"). With a PMI in a known unit (live data shows
-        Years, Months, Weeks, Days), death is estimated as the date found minus
-        the interval; otherwise the year found is the upper bound, matching
-        NamUs's own habit of setting the year-of-death bound to the found year.
-        The lower bound stays open (null) so matching can never false-unmatch an
-        earlier death year, and without a date found there is nothing to derive.
-        """
-        found = self._parse_date(date_found)
-        if found is None:
-            return ValueRange()
-
-        amount = self._to_int(desc.get("estimatedPostmortemInterval"))
-        unit = self._text(desc.get("estimatedPostmortemIntervalUnit")).lower()
-        death = found
-        if amount is not None and amount >= 0:
-            if unit.startswith("year"):
-                death = self._shift_years(found, -amount)
-            elif unit.startswith("month"):
-                death = self._shift_months(found, -amount)
-            elif unit.startswith("week"):
-                death = found - timedelta(weeks=amount)
-            elif unit.startswith("day"):
-                death = found - timedelta(days=amount)
-            elif unit.startswith("hour"):
-                death = found - timedelta(hours=amount)
-        return ValueRange(None, death.year)
-
-    @staticmethod
-    def _parse_date(value: Any) -> Optional[date]:
-        """ISO date like "1979-05-21" (a time part is ignored), or None."""
-        if not isinstance(value, str):
-            return None
-        try:
-            return date.fromisoformat(value.strip()[:10])
-        except ValueError:
-            return None
-
-    @staticmethod
-    def _shift_months(on: date, months: int) -> date:
-        total = on.year * 12 + (on.month - 1) + months
-        year, month0 = divmod(total, 12)
-        month = month0 + 1
-        day = min(on.day, calendar.monthrange(year, month)[1])
-        return date(year, month, day)
-
-    @staticmethod
-    def _shift_years(on: date, years: int) -> date:
-        try:
-            return on.replace(year=on.year + years)
-        except ValueError:  # Feb 29 landing on a non-leap year
-            return on.replace(year=on.year + years, day=28)
-
     def _first_int(self, *values: Any) -> Optional[int]:
         """Integer form of ``a or b or c`` over the given values."""
         chosen = None
@@ -324,6 +240,16 @@ class CaseParser:
         return circumstances.get("dateOfLastContact") or self.section(case, "sighting").get("date")
 
     def _build_age_block(self, case: Dict[str, Any], case_set: str) -> CaseAge:
+        """The Age section: what NamUs sent, plus the resolved time frames.
+
+        The raw fields are what the API reported and stay as they are. The
+        resolved birth and death year ranges come from :mod:`CaseTimeFrames`,
+        which owns every date rule, so this method no longer does date math of
+        its own.
+        """
+        desc = self.section(case, "subjectDescription")
+        resolved = case_time_frames.resolve_case_time_frames(case, case_set)
+
         if case_set == "Missing Persons":
             ident = self.section(case, "subjectIdentification")
             when_missing = self._value_range(
@@ -334,43 +260,28 @@ class CaseParser:
                 self._to_int(ident.get("currentMinAge")),
                 self._to_int(ident.get("currentMaxAge")),
             )
+            return CaseAge(
+                when_missing=when_missing,
+                now=now,
+                projected_birth_years=resolved.birth_years.range_value,
+                time_frames=resolved,
+            )
 
-            # An exact birth date or year beats a projection from the age when missing.
-            birth_year = self._year(ident.get("computedDateOfBirth") or ident.get("dateOfBirth"))
-            if birth_year is None:
-                birth_year = self._to_int(ident.get("yearOfBirth"))
-            if birth_year is not None:
-                projected = ValueRange(birth_year, birth_year)
-            else:
-                projected = self._project_birth_years(when_missing, self._last_contact_date(case))
-            return CaseAge(when_missing=when_missing, now=now, projected_birth_years=projected)
-
-        # Unidentified: age is an estimate at the time found, so project birth years.
-        desc = self.section(case, "subjectDescription")
-        date_found = self.section(case, "circumstances").get("dateFound")
-        estimated = self._value_range(
-            self._to_int(desc.get("estimatedAgeFrom")),
-            self._to_int(desc.get("estimatedAgeTo")),
-        )
-        projected = self._project_birth_years(estimated, date_found)
-        # Single birth-year range: prefer NamUs's own estimate, else the projection.
-        namus_birth_years = self._year_range(
-            desc.get("estimatedYearOfBirthFrom"), desc.get("estimatedYearOfBirthTo")
-        )
-        year_of_death = self._year_range(
-            desc.get("estimatedYearOfDeathFrom"), desc.get("estimatedYearOfDeathTo")
-        )
-        if not year_of_death.is_known:
-            year_of_death = self._derived_death_year(desc, date_found)
+        # Unidentified: age is an estimate at the time found, so birth years come
+        # from NamUs's own estimate when it has one, else a projection.
         return CaseAge(
             when_missing=ValueRange(),
             now=ValueRange(),
-            projected_birth_years=namus_birth_years if namus_birth_years.is_known else projected,
-            estimated_age_at_death=estimated,
-            estimated_year_of_death=year_of_death,
+            projected_birth_years=resolved.birth_years.range_value,
+            estimated_age_at_death=self._value_range(
+                self._to_int(desc.get("estimatedAgeFrom")),
+                self._to_int(desc.get("estimatedAgeTo")),
+            ),
+            estimated_year_of_death=resolved.death_years.range_value,
             estimated_age_group=self._text(desc.get("estimatedAgeGroup")),
             postmortem_interval=self._to_int(desc.get("estimatedPostmortemInterval")),
             postmortem_interval_unit=self._text(desc.get("estimatedPostmortemIntervalUnit")),
+            time_frames=resolved,
         )
 
     def _build_physical_description_block(self, case: Dict[str, Any]) -> CasePhysicalDescription:

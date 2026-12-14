@@ -498,6 +498,36 @@ class FormatCaseTextTests(unittest.TestCase):
         self.assertNotIn("Age: None", text)
         self.assertFalse(any(line.strip().startswith(("Age When Missing", "Age Now")) for line in text))
 
+    def test_the_report_shows_the_resolved_time_frames_with_their_confidence(self):
+        """A reader has to be able to see how much to trust each range."""
+        raw = _fixture("unidentified_full_case_response.json")
+        parsed = orchestrator.parse_case_set("Unidentified Persons", {"cases": [raw]})[0]
+
+        text = orchestrator.format_case_text(parsed)
+
+        self.assertIn("Time Frames:", text)
+        self.assertIn("Confidence: derived", text)
+        self.assertIn("Source:", text)
+        self.assertIn("Remains Condition:", text)
+
+    def test_a_missing_person_report_shows_no_death_frame(self):
+        """The case set is not resolved as deceased, so nothing is invented."""
+        raw = {
+            "subjectIdentification": {
+                "firstName": "Jane",
+                "computedDateOfBirth": "1990-05-17",
+            },
+            "circumstances": {"dateOfLastContact": "2010-06-01"},
+        }
+        parsed = orchestrator.parse_case_set("Missing Persons", {"cases": [raw]})[0]
+
+        text = orchestrator.format_case_text(parsed)
+
+        self.assertIn("Time Frames:", text)
+        self.assertIn("Confidence: exact", text)
+        self.assertIn("case not resolved as deceased", text)
+        self.assertNotIn("Death Years From PMI", text)
+
     def test_shows_date_of_birth_when_known(self):
         raw = {
             "subjectIdentification": {

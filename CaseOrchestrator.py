@@ -141,6 +141,10 @@ def format_case_text(parsed: ParsedCase) -> str:
         "Identifiers": details["Identifiers"],
         "Demographics": demographics,
         "Age": ages,
+        # The resolved ranges each carry a confidence and the evidence behind
+        # them, which is what a matcher needs to weigh them. Left out when the
+        # case resolved nothing at all.
+        "Time Frames": details["Age"].get("Time Frames"),
         "Physical Description": details["Physical Description"],
         "Clothing and Accessories": details["Clothing and Accessories"]["Items"],
         "Physical Features": details["Physical Features"]["Items"],

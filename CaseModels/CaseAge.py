@@ -46,6 +46,10 @@ class CaseAge:
     estimated_age_group: str = ""
     postmortem_interval: Any = None
     postmortem_interval_unit: str = ""
+    # Resolved by CaseTimeFrames, not by CaseParser. Carries the birth and death
+    # year ranges plus the confidence behind each, which the raw fields above do
+    # not. None for a case where time resolution has not been run.
+    time_frames: Any = None
 
     @property
     def estimated_age_at_death_text(self) -> str:
@@ -79,4 +83,8 @@ class CaseAge:
         if self.postmortem_interval is not None:
             output["Postmortem Interval"] = self.postmortem_interval
             output["Postmortem Interval Unit"] = self.postmortem_interval_unit
+        if self.time_frames is not None:
+            # The resolved ranges carry a confidence each, so a matcher can tell
+            # a real NamUs birth date from one projected out of an age.
+            output["Time Frames"] = self.time_frames.to_dict()
         return output

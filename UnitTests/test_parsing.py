@@ -82,6 +82,35 @@ def _expected_163354() -> dict:
             "Projected Birth Years": {"Min": 1988, "Max": 1999},
             "Estimated Age At Death": {"Min": 25, "Max": 35},
             "Estimated Year of Death": {"Min": None, "Max": 2024},
+            "Time Frames": {
+                "Birth Years": {
+                    "Min": 1988,
+                    "Max": 1999,
+                    "Confidence": "derived",
+                    "Source": "projected from estimated age and date found",
+                },
+                "Death Years": {
+                    "Min": None,
+                    "Max": 2024,
+                    "Confidence": "derived",
+                    "Source": "no postmortem interval, year found",
+                },
+                "Remains Condition": "UNKNOWN",
+                "Date Found": "2024-10-10",
+                "Death Years From PMI": {
+                    "Min": None,
+                    "Max": 2024,
+                    "Confidence": "derived",
+                    "Source": "no postmortem interval, year found",
+                },
+                # This case carries no condition, so nothing is widened.
+                "Death Years From Condition": {
+                    "Min": None,
+                    "Max": None,
+                    "Confidence": "unknown",
+                    "Source": "condition UNKNOWN carries no duration signal",
+                },
+            },
         },
         "Physical Description": {
             "Height Min Inches": 62,
@@ -220,6 +249,34 @@ def _expected_163353(raw: dict) -> dict:
             "Projected Birth Years": {"Min": None, "Max": None},
             "Estimated Age At Death": "Adult - Pre 40",
             "Estimated Year of Death": {"Min": None, "Max": 1986},
+            "Time Frames": {
+                "Birth Years": {
+                    "Min": None,
+                    "Max": None,
+                    "Confidence": "unknown",
+                    "Source": "no birth year and no usable age",
+                },
+                "Death Years": {
+                    "Min": None,
+                    "Max": 1986,
+                    "Confidence": "derived",
+                    "Source": "no postmortem interval, year found",
+                },
+                "Remains Condition": "DECOMPOSING",
+                "Date Found": "1986-03-04",
+                "Death Years From PMI": {
+                    "Min": None,
+                    "Max": 1986,
+                    "Confidence": "derived",
+                    "Source": "no postmortem interval, year found",
+                },
+                "Death Years From Condition": {
+                    "Min": None,
+                    "Max": 1986,
+                    "Confidence": "derived",
+                    "Source": "condition DECOMPOSING implies no elapsed time",
+                },
+            },
         },
         "Physical Description": {
             "Height Min Inches": 70,
@@ -554,6 +611,35 @@ class CaseParserTests(unittest.TestCase):
                 "Estimated Age At Death": "Adult - Pre 40",
                 # No year-of-death bounds sent, so derived from date found 1986-03-04.
                 "Estimated Year of Death": {"Min": None, "Max": 1986},
+                "Time Frames": {
+                    "Birth Years": {
+                        "Min": None,
+                        "Max": None,
+                        "Confidence": "unknown",
+                        "Source": "no birth year and no usable age",
+                    },
+                    "Death Years": {
+                        "Min": None,
+                        "Max": 1986,
+                        "Confidence": "derived",
+                        "Source": "no postmortem interval, year found",
+                    },
+                    "Remains Condition": "DECOMPOSING",
+                    "Date Found": "1986-03-04",
+                    "Death Years From PMI": {
+                        "Min": None,
+                        "Max": 1986,
+                        "Confidence": "derived",
+                        "Source": "no postmortem interval, year found",
+                    },
+                    # Decomposing implies no elapsed time, so nothing is widened.
+                    "Death Years From Condition": {
+                        "Min": None,
+                        "Max": 1986,
+                        "Confidence": "derived",
+                        "Source": "condition DECOMPOSING implies no elapsed time",
+                    },
+                },
             },
         )
         self.assertEqual(parsed["Eye Color"], "Brown")
@@ -747,7 +833,12 @@ class CaseParserAgeTests(unittest.TestCase):
         self.assertEqual(age["When Missing"], {"Min": None, "Max": None})
         self.assertEqual(age["Now"], {"Min": None, "Max": None})
 
-    def test_unidentified_single_estimate_bound_uses_it_for_both(self):
+    def test_unidentified_single_estimate_bound_leaves_the_other_side_open(self):
+        """"At least 40" in 2000 means born 1960 or earlier, not 1959-1960.
+
+        Filling both bounds from one known age would assert a precision the data
+        does not have and could false-unmatch an older person.
+        """
         age = self._age(
             {
                 "subjectDescription": {"estimatedAgeFrom": 40},
@@ -755,7 +846,7 @@ class CaseParserAgeTests(unittest.TestCase):
             },
             "Unidentified Persons",
         )
-        self.assertEqual(age["Projected Birth Years"], {"Min": 1959, "Max": 1960})
+        self.assertEqual(age["Projected Birth Years"], {"Min": None, "Max": 1960})
 
     def test_unidentified_age_zero_still_projects(self):
         age = self._age(
@@ -1112,8 +1203,10 @@ class CaseParserModelExpansionTests(unittest.TestCase):
         age = self.parser.parse_case({}, "Missing Persons")["Breakdown"]["Age"]
         self.assertEqual(
             set(age),
-            {"When Missing", "Now", "Projected Birth Years"},
+            {"When Missing", "Now", "Projected Birth Years", "Time Frames"},
         )
+        # An empty case still resolves, it just resolves to nothing.
+        self.assertEqual(age["Time Frames"]["Birth Years"]["Confidence"], "unknown")
 
     def test_nicknames_and_ethnicities_parse(self):
         raw = {
