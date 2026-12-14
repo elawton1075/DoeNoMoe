@@ -58,11 +58,6 @@ def combine_case_sets(parsed_by_set: Dict[str, List[ParsedCase]]) -> Dict[str, A
     }
 
 
-def fetch_all_case_sets(args: argparse.Namespace) -> Dict[str, Any]:
-    """Fetch Missing and Unidentified full exports and return the combined payload."""
-    return combine_case_sets(fetch_parsed_cases(args))
-
-
 # A NamedValue serializes to exactly these keys. It is shown as one readable name.
 _NAMED_VALUE_KEYS = {"ID", "Name", "Localized Name", "Display Name"}
 
