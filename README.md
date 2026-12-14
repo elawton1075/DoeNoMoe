@@ -22,7 +22,7 @@ pip install -r requirements.txt
 # 5 most recent missing persons cases
 .venv/bin/python MissingPerson.py --take 5
 
-# 186 tests, fully offline
+# 228 tests, fully offline
 .venv/bin/python -m unittest discover -s UnitTests -t .
 ```
 
@@ -43,11 +43,13 @@ If you use JetBrains IDEs, point the interpreter at `.venv/bin/python` via **Fil
 | `CaseCounts.py` | Count-only CLI across all three case sets, never fetches detail records |
 | `CaseParser.py` | Parses raw NamUs payloads into typed models, plus the shared `has_case_photo` rule |
 | `CaseTimeFrames.py` | Every date, age, and interval rule, plus the condition buckets and their confidence |
+| `CaseMatch.py` | Scores one Missing Persons case against one Unidentified Persons case, plus batch ranking |
 | `CaseModels/` | 22 typed dataclasses for parsed case details, one file per class |
 | `UnitTests/test_parsing.py` | Raw payload → typed models: source fields, ages, birth-year projection, photo presence |
 | `UnitTests/test_mapping.py` | Parsed data → output shapes: `Breakdown`, text report, normalized dicts, search payload, filters |
 | `UnitTests/test_real_case_validation.py` | Five live NamUs cases pushed through every hop of the pipeline |
 | `UnitTests/test_time_frames.py` | Birth years, death years, condition buckets, PMI units, and the sentinels |
+| `UnitTests/test_case_match.py` | The scorer, built on the real pair that looked like a match and is not |
 | `UnitTests/fixtures/` | Captured API payloads the tests run against |
 
 ## How the API is used
@@ -285,6 +287,72 @@ The condition adjusted death year widens backward from the date found by a minim
 - `dateFound` is always a clean `YYYY-MM-DD` string with no time component.
 - There is no exhumed, burial, or interment field anywhere in the payloads, so `conditionOfRemains` is the only structured time signal available.
 
+## Matching
+
+`CaseMatch.py` scores one Missing Persons case against one Unidentified Persons case.
+
+```bash
+# One pair
+.venv/bin/python CaseMatch.py --missing-id 21441 --unidentified-id 735
+
+# Rank every plausible pair across two case sets
+.venv/bin/python CaseMatch.py --batch --take 50 --state TX --min-percent 60
+```
+
+### What gets weighted
+
+The rule is that **fields which cannot change carry the score.**
+
+| Weight | Field | Why |
+|---|---|---|
+| 30 | Birth years | The one field that actually separates people |
+| 12 | Eye color | Immutable, and reasonably rare |
+| 10 | Permanent marks | Tattoos, scars, amputations. Close to conclusive when shared |
+| 10 | Date ordering | A body found before someone went missing is a large penalty |
+| 6 | Height | Mutable, measurement noise |
+| 6 | Weight | Mutable, varies most |
+| 6 | Age at death | An estimate from dental or skeletal evidence |
+| 6 | Sex | Immutable but does not discriminate |
+| 6 | Ethnicity | Immutable but does not discriminate |
+| 6 | Clothing | Weak, blue jeans is the most common thing anybody wears |
+| 4 | Hair color | It grays |
+
+County, city, state, and investigating agency are **not scored at all**. A body and a missing person in the same county is common, and it's what makes pairs look tempting.
+
+Sex and ethnicity are capped low deliberately. They rule people out rather than confirm a match, and at higher weights they handed 35 free points to almost every pair of men with a Hispanic background.
+
+### Tolerance
+
+Scaled to the size of the value, since a 10 percent error on a tall person is a bigger miss than on a short one. Height is about 3 percent, weight about 15 percent.
+
+Scoring is **steep then flat**. Inside half the tolerance the score barely moves, past it it drops off quickly, so a small miss on a sloppy record still counts and a real divergence is a real zero.
+
+Birth year tolerance follows the `Confidence` from `CaseTimeFrames`: an exact NamUs date earns no slack, a projected range earns some. The missing person side is usually solid, the remains side is an estimate.
+
+### Reading the output
+
+```
+Score -30.0 of 42 (0%), judged on 69% of the comparable fields.
+Strongest agreement: Sex, both Male
+Biggest conflict: Date Ordering, remains found 2 day(s) BEFORE the person was last seen
+```
+
+Read the **coverage** alongside the percentage. A field with no data on either side leaves the ceiling, so a pair judged on three fields cannot be trusted for being confident. Batch mode sorts on score times coverage for that reason, and leads with the ranking score rather than the percentage.
+
+A heavy immutable field that was compared and failed drags the ceiling down too, so weak agreement elsewhere cannot carry a pair whose decisive field disagrees.
+
+### Permanent marks
+
+NamUs has **no structured dental, fingerprint, or DNA field**. Permanent marks exist only as free text in `physicalFeatureDescriptions`, real values like `"Rose tattoo"` and `"Surgical scar"`. Marker keywords are extracted by pattern and compared as sets.
+
+No recorded markers on either side is treated as **unknown, not disagreement**, since agencies often record none at all.
+
+### Batch mode
+
+26607 missing cases against 15521 unidentified is 413 million pairs, so it blocks on sex and a wide birth year window before scoring. The block is deliberately wider than the scoring tolerance: it only drops pairs that could never score.
+
+It fetches raw detail records rather than using `fetch_cases`, which normalizes each record down to seven keys and discards the payload the parser needs.
+
 ## Filter behaviour
 
 The filter flags are **inert** in `CaseOrchestrator.py`, `MissingFullExport.py`, `UnidentifiedFullExport.py`, and `CaseCounts.py`.
@@ -305,6 +373,7 @@ Tests live under `UnitTests/` (a Python package, it has `__init__.py`) and run f
 | `test_mapping.py` | 47 | Serialized `Breakdown` shape and raw-blob pruning, the text report, normalized dicts, the search payload allow-list, client-side filters |
 | `test_real_case_validation.py` | 6 | Five genuine live cases pushed through every hop: typed model, serialized `Breakdown`, text report, normalized row |
 | `test_time_frames.py` | 62 | Birth years, death years, condition buckets, PMI units, reversed bounds, and the zero sentinel |
+| `test_case_match.py` | 42 | Weights, tolerance curves, date ordering, marker extraction, coverage, and batch ranking |
 
 The `live_*.json` fixtures are verbatim API responses. They don't carry the hand-added `Case Set` key the curated fixtures do, each names its own case set. Each live case covers a path the rule tests don't reach alone: a postmortem interval in years, the zero year-of-death sentinel, tribal land flags with a lone year-of-death bound, an open-ended year of death, and a missing-person case with a vehicle plus sighting geolocation.
 

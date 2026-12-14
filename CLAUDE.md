@@ -26,6 +26,7 @@ Run the tests before and after any change. The suite is the safety net, it cover
 - `CaseCounts.py`, count only, never touches detail records or `CaseParser`.
 - `CaseParser.py`, the single parser. Raw payload in, typed models out. Does no date math of its own.
 - `CaseTimeFrames.py`, every date, age, and interval rule, plus the condition buckets. Change time logic here, not in the parser.
+- `CaseMatch.py`, scores one missing case against one unidentified case. Weights and tolerance live here.
 - `CaseModels/`, 22 dataclasses, one file per class, all re-exported from `CaseModels/__init__.py`.
 - `UnitTests/`, three test files and `fixtures/` of captured API payloads.
 
@@ -44,6 +45,14 @@ Run the tests before and after any change. The suite is the safety net, it cover
 **NamUs sends reversed range bounds on real records.** Case 5296 had `estimatedAgeFrom: 53` with `To: 44`, and birth years 1939 down to 1930. `CaseTimeFrames.ordered_range` sorts them. If you add a new range, order it, because an inverted range makes `overlaps()` return false for years it plainly contains.
 
 **A lone bound stays open.** "At least 40" does not rule out someone older, so the other side stays `null` rather than being filled from the known one. This matches how `ValueRange.overlaps` already treats a single bound.
+
+**Do not weight geography or agency.** County, city, state, and investigating agency are deliberately unscored in `CaseMatch.py`. A body and a missing person in the same county is common, and it is what made the MP21441 / UP735 pair look like a match. Same for sex and ethnicity, which are capped at weight 6 because they rule people out rather than confirm a match.
+
+**Read coverage alongside a match percentage.** A field with no data on either side leaves the ceiling, so a pair judged on three fields can read high while telling you nothing. Batch mode sorts on score times coverage for that reason.
+
+**NamUs has no structured dental, fingerprint, or DNA field.** Permanent marks are free text in `physicalFeatureDescriptions`. Do not look for a structured field, and treat an empty marker list as unknown rather than disagreement.
+
+**`fetch_cases` normalizes and discards the raw payload.** It returns seven keys, not the record the parser needs. Anything that wants to parse a case has to fetch detail records directly, which is what `CaseMatch._fetch_and_parse` does.
 
 **Condition of remains is a weak clock.** It buckets into a decomposition state, but across live cases the signal is loose: complete skeleton had a median PMI of 6 months with a p90 of 36. The forensic ranges in `CaseTimeFrames` are literature estimates with citations, not NamUs data. Don't let matching treat them as measurements.
 
