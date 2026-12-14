@@ -1,233 +1,204 @@
- # DoeNoMore
+# DoeNoMoe
 
-Automated matching pipeline for [NamUs](https://www.namus.gov/) — the U.S. National Missing and Unidentified Persons System.
+Automated matching pipeline for [NamUs](https://www.namus.gov/), the U.S. National Missing and Unidentified Persons System.
 
 - Missing Persons: https://www.namus.gov/MissingPersons/Search
 - Unidentified Persons: https://www.namus.gov/UnidentifiedPersons/Search
 - Unclaimed Persons: https://www.namus.gov/UnclaimedPersons/Search
 
-## Background
+## Why this exists
 
-There is some matching logic already being used within NamUs, but a good portion of matches originate from users manually searching. Web sleuths spend countless hours cross-referencing missing- and unidentified-person records. This project pulls both case sets from the public NamUs API and provides a foundation for automated matching (and eventually AI-assisted matching) so tips can be surfaced faster and families can get closure.
+NamUs already does some matching, but most matches still come from people searching by hand. Web sleuths spend hours cross-referencing missing and unidentified records. This project pulls both case sets from the public API and builds the foundation for automated matching, eventually AI-assisted, so tips surface faster and families get closure sooner.
 
-## Goal
+The long term goal is to discover possible matches automatically and (eventually) report them back to NamUs.
 
-There are far too many missing persons and unidentified persons; today cold cases only tend to restart with a tip or a suggested match. This project aims to automate the discovery of possible matches and (eventually) submit reports back to NamUs.
-
----
-
-## Repo layout
-
-| File | Purpose |
-|---|---|
-| `MissingPerson.py`                       | CLI + library for the NamUs **Missing Persons** case set |
-| `UnidentifiedPerson.py`                  | CLI + library for the NamUs **Unidentified Persons** case set |
-| `UnclaimedPerson.py`                     | CLI + library for the NamUs **Unclaimed Persons** case set |
-| `CaseOrchestrator.py`                    | Higher-level CLI that merges Missing + Unidentified full export results |
-| `CaseCounts.py`                          | Count-only CLI for Missing, Unidentified, and Unclaimed case sets |
-| `UnidentifiedFullExport.py`              | Full-payload export for unidentified cases with case link and photo marker |
-| `MissingFullExport.py`                   | Full-payload export for missing-person cases with case link |
-| `CaseParser.py`                          | Reusable parser that builds a typed custom object and serialized output, plus the shared `has_case_photo` rule |
-| `CaseModels/`                            | Typed custom objects for parsed case details, one file per class (`ParsedCase`, `CaseBreakdown`, `CaseIdentifiers`, `CaseDemographics`, `CaseAge`, `CasePhysicalDescription`, `ClothingItem`, `ClothingAndAccessories`, `PhysicalFeatureItem`, `PhysicalFeatures`, `CaseCircumstances`, `CaseGeolocation`, `RecoveryDetails`, `CaseMedia`, `CaseImage`, `InvestigatingAgency`, `AgencySelection`, `AgencyDetails`, `AgencyContact`, `CaseVehicle`, `NamedValue`, `ValueRange`) |
-| `UnitTests/test_parsing.py`              | Raw NamUs payload → typed `CaseModels` values: source fields, ages, birth-year projection, photo presence |
-| `UnitTests/test_mapping.py`              | Parsed and normalized data → output shapes: serialized `Breakdown`, text report, normalized case dicts, search payload and filter predicates |
-| `requirements.txt`                       | Runtime dependencies |
-
-## Requirements
-
-- Python 3.10+ (developed against 3.12)
-- `requests` (see `requirements.txt`)
-
-## Setup
+## Quick start
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
+
+# 5 most recent missing persons cases
+.venv/bin/python MissingPerson.py --take 5
+
+# 122 tests, fully offline
+.venv/bin/python -m unittest discover -s UnitTests -t .
 ```
 
-If you use JetBrains IDEs, point the project interpreter at `.venv/bin/python`
-(**File → Project Structure → Project SDK → Add SDK → Python SDK → Existing environment**).
+Requires Python 3.10+ (developed on 3.12) and `requests`.
 
----
+If you use JetBrains IDEs, point the interpreter at `.venv/bin/python` via **File → Project Structure → Project SDK → Add SDK → Python SDK → Existing environment**.
 
-## How the NamUs API is used
+## Repo layout
 
-The current NamUs `Search` endpoints only allow a very narrow projection
-(`namus2Number`) and don't accept server-side filters for state / sex / age.
-So each case-set script (`MissingPerson.py`, `UnidentifiedPerson.py`,
-`UnclaimedPerson.py`) does:
+| File | Purpose |
+|---|---|
+| `MissingPerson.py` | CLI + library for the **Missing Persons** case set |
+| `UnidentifiedPerson.py` | CLI + library for the **Unidentified Persons** case set |
+| `UnclaimedPerson.py` | CLI + library for the **Unclaimed Persons** case set (not yet wired into the orchestrator) |
+| `MissingFullExport.py` | Full-payload export for missing-person cases, adds `Case Link` |
+| `UnidentifiedFullExport.py` | Full-payload export for unidentified cases, adds `Case Link` and `Has Photo` |
+| `CaseOrchestrator.py` | Fetches Missing + Unidentified in parallel, parses them, prints a text report or JSON |
+| `CaseCounts.py` | Count-only CLI across all three case sets, never fetches detail records |
+| `CaseParser.py` | Parses raw NamUs payloads into typed models, plus the shared `has_case_photo` rule |
+| `CaseModels/` | 22 typed dataclasses for parsed case details, one file per class |
+| `UnitTests/test_parsing.py` | Raw payload → typed models: source fields, ages, birth-year projection, photo presence |
+| `UnitTests/test_mapping.py` | Parsed data → output shapes: `Breakdown`, text report, normalized dicts, search payload, filters |
+| `UnitTests/test_real_case_validation.py` | Five live NamUs cases pushed through every hop of the pipeline |
+| `UnitTests/fixtures/` | Captured API payloads the tests run against |
 
-1. **Search** — POST to `/api/CaseSets/NamUs/{CaseSet}/Search` to get a list of
-   `namus2Number` IDs (ordered by `dateOfLastContact` descending).
-2. **Detail fetch** — GET `/api/CaseSets/NamUs/{CaseSet}/Cases/{id}` in parallel
-   (thread pool) for each ID.
-3. **Client-side filter** — apply `state`, `sex`, age, ethnicity, status filters
-   against the rich detail records.
-4. **Normalize** — flatten each record to a stable dict schema for downstream use.
+## How the API is used
 
-The full export scripts and the orchestrator reuse step 1 and step 2 only, which is
-why their filter flags are inert — see
-[Filter behaviour in the export flows](#filter-behaviour-in-the-export-flows).
+The NamUs `Search` endpoint only projects `namus2Number` and accepts no server-side filters for state, sex, or age. So every case-set script does four things:
 
-## Usage
+1. **Search** — POST to `/api/CaseSets/NamUs/{CaseSet}/Search` for a list of IDs, ordered by `dateOfLastContact` descending.
+2. **Detail fetch** — GET `/api/CaseSets/NamUs/{CaseSet}/Cases/{id}` for each ID, in a thread pool.
+3. **Client-side filter** — apply `state`, `sex`, age, ethnicity, and status filters against the detail records.
+4. **Normalize** — flatten each record into a stable dict schema.
+
+The export scripts and orchestrator use steps 1 and 2 only. That's why their filter flags do nothing, see [Filter behaviour](#filter-behaviour).
+
+## Case set scripts
 
 ### Missing Persons
 
 ```bash
-# Human-readable, 5 most recently updated cases
 .venv/bin/python MissingPerson.py --take 5
-
-# JSON, filter to Florida adult females
-.venv/bin/python MissingPerson.py --take 100 --state FL --sex Female \
-    --age-min 18 --age-max 65 --json
+.venv/bin/python MissingPerson.py --take 100 --state FL --sex Female --age-min 18 --age-max 65 --json
 ```
 
 Flags: `--take`, `--skip`, `--state`, `--age-min`, `--age-max`, `--sex`, `--json`.
 
-Normalized fields per case:
-`Case Number`, `Name`, `Date of Birth`, `Age`, `Sex`, `Location`, `Details`.
+Normalized fields: `Case Number`, `Name`, `Date of Birth`, `Age`, `Sex`, `Location`, `Details`.
 
 ### Unidentified Persons
 
 ```bash
-# 3 most recent unidentified cases
 .venv/bin/python UnidentifiedPerson.py --take 3
-
-# JSON, Texas males aged 30–45, deceased
-.venv/bin/python UnidentifiedPerson.py \
-    --take 100 --state TX --sex Male --age-min 30 --age-max 45 \
-    --status "Unidentified Deceased" --json
+.venv/bin/python UnidentifiedPerson.py --take 100 --state TX --sex Male \
+    --age-min 30 --age-max 45 --status "Unidentified Deceased" --json
 ```
 
-Flags: `--take`, `--skip`, `--state`, `--age-min`, `--age-max`, `--sex`,
-`--race-ethnicity`, `--status`, `--json`.
+Flags: `--take`, `--skip`, `--state`, `--age-min`, `--age-max`, `--sex`, `--race-ethnicity`, `--status`, `--json`.
 
-Age filtering uses **interval-overlap matching** against each case's
-`[estimatedAgeFrom, estimatedAgeTo]` range.
+Age filtering uses interval-overlap matching against each case's `[estimatedAgeFrom, estimatedAgeTo]` range. Cases with `Condition of Remains` equal to `Not recognizable` are excluded from `fetch_cases` output.
 
-For matching workflows, cases with `Condition of Remains` equal to `Not recognizable`
-are currently excluded from `fetch_cases` output.
-
-Normalized fields per case:
-`Case Number`, `NCMEC Number`, `Status`, `Estimated Age`, `Sex`, `Ethnicity`,
-`Date Found`, `Location`, `Condition of Remains`, `Details`.
+Normalized fields: `Case Number`, `NCMEC Number`, `Status`, `Estimated Age`, `Sex`, `Ethnicity`, `Date Found`, `Location`, `Condition of Remains`, `Details`.
 
 ### Unclaimed Persons
 
-Unclaimed cases are decedents who **have** been identified (they have a name)
-but no next-of-kin has claimed the body. Because the person is named, filters
-work off `yearOfBirth` and (optionally) age at recovery
-(`year(dateBodyFound) - yearOfBirth`).
+Unclaimed cases are decedents who **have** been identified (they have a name) but no next-of-kin has claimed the body. Because the person is named, filters work off `yearOfBirth` and optionally age at recovery (`year(dateBodyFound) - yearOfBirth`).
 
 ```bash
-# 3 most recent unclaimed cases
 .venv/bin/python UnclaimedPerson.py --take 3
-
-# JSON, Georgia males born 1940–1970, still unresolved
-.venv/bin/python UnclaimedPerson.py \
-    --take 100 --state GA --sex Male \
+.venv/bin/python UnclaimedPerson.py --take 100 --state GA --sex Male \
     --yob-min 1940 --yob-max 1970 --only-unresolved --json
-
-# 25-45 year-olds at time of recovery, nationwide
 .venv/bin/python UnclaimedPerson.py --take 100 --age-min 25 --age-max 45
 ```
 
-Flags: `--take`, `--skip`, `--state`, `--sex`, `--race-ethnicity`, `--yob-min`,
-`--yob-max`, `--age-min`, `--age-max`, `--only-unresolved`, `--json`.
+Flags: `--take`, `--skip`, `--state`, `--sex`, `--race-ethnicity`, `--yob-min`, `--yob-max`, `--age-min`, `--age-max`, `--only-unresolved`, `--json`.
 
-Normalized fields per case:
-`Case Number`, `Name`, `Year of Birth`, `Age at Recovery`, `Sex`, `Ethnicity`,
-`Date Body Found`, `Location`, `Investigating Agency`, `Case Resolved`.
+Normalized fields: `Case Number`, `Name`, `Year of Birth`, `Age at Recovery`, `Sex`, `Ethnicity`, `Date Body Found`, `Location`, `Investigating Agency`, `Case Resolved`.
 
-### Using the modules as libraries
+### Using them as libraries
 
 ```python
 import MissingPerson as mp
 import UnidentifiedPerson as up
 import UnclaimedPerson as ucp
 
-# Missing persons in California
-mp_cases = mp.fetch_cases(mp.build_search_params(take=50, state="CA"))
-
-# Unidentified deceased in Texas
-up_cases = up.fetch_cases(up.build_search_params(
-    take=50, state="TX", status="Unidentified Deceased"
-))
-
-# Unclaimed persons in Georgia, unresolved
-ucp_cases = ucp.fetch_cases(ucp.build_search_params(
-    take=50, state="GA", only_unresolved=True
-))
+mp_cases  = mp.fetch_cases(mp.build_search_params(take=50, state="CA"))
+up_cases  = up.fetch_cases(up.build_search_params(take=50, state="TX", status="Unidentified Deceased"))
+ucp_cases = ucp.fetch_cases(ucp.build_search_params(take=50, state="GA", only_unresolved=True))
 ```
 
-All three `fetch_cases` calls accept an optional `session=requests.Session()`
-and a `detail_fetcher=` hook (useful for tests and for injecting a cache).
+All three `fetch_cases` calls take an optional `session=requests.Session()` and a `detail_fetcher=` hook, useful for tests and for injecting a cache.
 
-### Combined query across Missing and Unidentified full exports
+## Orchestrator
 
 ```bash
-# Pull Missing + Unidentified together and print a text report
+# Text report across both case sets
 .venv/bin/python CaseOrchestrator.py --take 10
 
-# JSON output, every page of both case sets
+# Full JSON
 .venv/bin/python CaseOrchestrator.py --take 50 --fetch-all --json
 ```
 
-`CaseOrchestrator.py` intentionally skips Unclaimed Persons for now. `--take` defaults to 5 per case set.
+Flags: `--take` (default 5 per case set), `--skip`, `--state`, `--age-min`, `--age-max`, `--sex`, `--race-ethnicity`, `--status`, `--fetch-all`, `--max-workers`, `--json`.
 
-Flags: `--take`, `--skip`, `--state`, `--age-min`, `--age-max`, `--sex`, `--race-ethnicity`,
-`--status`, `--fetch-all`, `--max-workers`, `--json`. Both case sets are fetched in parallel,
-each with its own `--max-workers` detail pool.
+Both case sets fetch in parallel, each with its own detail pool. Unclaimed Persons is intentionally not included.
 
-Without `--json`, each case prints a readable report of everything in its `Breakdown`.
-The first line is the case set and name (or case number). Then one section per model:
-Identifiers, Demographics, Age, Physical Description, Clothing and Accessories,
-Physical Features, Circumstances, Recovery Details, Investigating Agencies (name, city, and state
-for each), Media, and Vehicles. Date of birth and all the age ranges are grouped under Age. Empty values
-are left out, and a section with nothing to show prints `None`.
-Use `--json` for the full parsed payload.
+Without `--json`, each case prints a readable report of everything in its `Breakdown`: the case set and name (or case number) on the first line, then one section per model. Empty values are left out, and a section with nothing to show prints `None`.
 
-The combined JSON payload includes:
+The JSON payload has `counts` (rows per case set), `total`, and `cases`, each tagged with `Case Set`.
 
-- `counts`: number of rows returned per case set
-- `total`: merged row count
-- `cases`: full detail records from the export flows, each tagged with `Case Set`
+## Full exports
 
-Each case in `cases` also includes a `Breakdown` object with:
+```bash
+.venv/bin/python MissingFullExport.py --take 100 --output missing_full_cases.json
+.venv/bin/python UnidentifiedFullExport.py --take 100 --output unidentified_full_cases.json
 
-- `Identifiers`: case numbers, NCMEC number, agency case number, resolved flag, and case link. The NamUs case ID is not a standalone field here: it is carried by the case link and by the raw top-level `id`, and `namusNumber` only repeats it, so both were removed as duplicates
-- `Demographics`: name parts, date and year of birth, sex, gender, race, plus `Nicknames` and the single `Ethnicities` list (`{ID, Name, Localized Name, Display Name}` objects). The old separate primary ethnicity was merged into this list
-- `Age`: `{Min, Max}` ranges. `When Missing` and `Now` are filled for Missing Persons (`computedMissing*Age` and `current*Age`). `Projected Birth Years` is the single birth-year range for both case sets so they can be compared (see below); for Unidentified Persons it prefers NamUs's `estimatedYearOfBirth*` estimate and falls back to the age projection. Unidentified Persons also carry NamUs's own estimates, each omitted from JSON output when unknown: `Estimated Age At Death` (the `estimatedAgeFrom`/`estimatedAgeTo` range at recovery, the more accurate of the two age fields; when no numeric range exists the key carries the `estimatedAgeGroup` label instead, e.g. "Adult - Pre 40", and the group is never emitted as its own key), `Estimated Year of Death` (`estimatedYearOfDeath*`; NamUs stores 0 for an unknown bound, seen on 6 of 40 live cases where the other bound is the year the remains were found). The range carries only the years NamUs sent: 0 is not a year and is dropped, nothing is floored, capped, or flipped, so case 2009 (sent 0 and 2004) reads `2004` and case 629 (sent only 1970) reads `1970`. A missing bound stays `null` in the JSON and open for matching (`overlaps()` treats it as unbounded, so a partial range cannot false-unmatch). When NamUs sent no real bound at all, the parser derives one from the case's own data (Eleanor's rule, 2026-12-05): with a postmortem interval, the year of the date found minus the interval (Units seen live: Years, Months, Weeks, Days; Hours handled too); without one, the year found, which is NamUs's own habit for the bound (case 388: found 1979-05-21 with no bounds and no PMI reads `1979`). The derived range keeps its lower bound `null` and open. With no date found either, the key is omitted rather than inventing a year. The same sentinel rule applies to `estimatedYearOfBirth*` feeding `Projected Birth Years`), and `Postmortem Interval` with its unit
-- `Physical Description`: height and weight ranges, eye and hair attributes, distinctive features, plus `Eye Description` and, for Unidentified Persons, `Height Certainty` / `Weight Certainty`
-- `Clothing and Accessories`: item count and parsed item list with category, type, color, size, brand, description, and location (e.g. "On the Body", "Near the Body")
-- `Physical Features`: item count and parsed item list with type, location, value, description
-- `Circumstances`: status, location fields, date fields, disappearance and recovery narratives, tribal-land flags (`Missing from Tribal Land`, `Primary Residence on Tribal Land`, `Found on Tribal Land`), `GPS Coordinates`, an `Agency QA Reviewed` date when present, and a `Geolocation` object (latitude, longitude, formatted address) taken from `circumstances.publicGeolocation` (Unidentified) or `sighting.publicGeolocation` (Missing)
-- `Recovery Details`: the `detailsOfRecovery` block (condition of remains, all-parts/hands/limbs/torso recovered flags). Missing Persons payloads have no such block, so every value is `null`
-- `Investigating Agencies`: list of agency objects, each with id, case owner flag, name, city, state, county, case number, date reported, and a `Selection` holding the agency record (street lines, city, county, zip, state, phone, email, jurisdiction, agency type, approved flag, website) and its `Contact` person. State, county, jurisdiction, and agency type are `{ID, Name, Localized Name, Display Name}` objects
-- `Media`: photo presence flag, image count, document count, and a parsed `Images` list (id, caption, category, public flag, download URL). `Has Photo` is set by `CaseParser.has_case_photo`, true only when the case has resolved `images` or a populated `defaultImage` object. The `hrefDefaultImage*` pointer URLs are not a photo signal (NamUs ships them on every case and they resolve to a placeholder when there is no photo). `Default Image Thumbnail` / `Default Image Poster` are included only when `Has Photo` is true
-- `Vehicles`: count and parsed item list (make, model, color, comment) of vehicle records attached to the case
-- `Top Level Keys`: sorted list of available top level keys in the raw case payload
+# Every page, parsed instead of raw
+.venv/bin/python MissingFullExport.py --fetch-all --parsed --output missing_parsed.json
+.venv/bin/python UnidentifiedFullExport.py --fetch-all --parsed --output unidentified_parsed.json
+```
 
-Each value lives in exactly one nested object. Eye color, hair color, and the
-two summaries are derived from those objects, not stored again in `Breakdown`.
+Both keep the full NamUs detail payload and add `Case Link` (and `Has Photo` for unidentified). Flags: `--take`, `--skip`, `--fetch-all`, `--state`, `--age-min`, `--age-max`, `--sex`, `--race-ethnicity`, `--status` (unidentified only), `--max-workers`, `--output`, `--print-json`, `--parsed`.
 
-**Projected birth years** let Missing and Unidentified cases be compared on the
-same scale. An age of N means N <= age < N + 1, so the oldest possible birth year
-is `year - max_age - 1` and the youngest is `year - min_age`.
+## Counts
+
+```bash
+.venv/bin/python CaseCounts.py
+.venv/bin/python CaseCounts.py --json
+```
+
+Returns `counts` per case set and `total`. Filter flags are accepted but do not change the numbers, since counts are nationwide totals from the Search response. To count a filtered subset, run a case-set script with `--json` and count the rows.
+
+Snapshot as of November 7, 2026:
+
+| Case set | Count |
+|---|---|
+| Total | 65790 |
+| Missing Persons | 26607 |
+| Unidentified Persons | 15521 |
+| Unclaimed Persons | 23662 |
+
+## The parsed Breakdown
+
+Add `--parsed` to either export, or use `--json` on the orchestrator, and each case carries a `Breakdown`. Each value lives in exactly one nested object.
+
+- **Identifiers**: case numbers, NCMEC number, agency case number, resolved flag, case link. The NamUs case ID is not a standalone field, it's carried by the case link and the raw top-level `id`.
+- **Demographics**: name parts, date and year of birth, sex, gender, race, `Nicknames`, and a single `Ethnicities` list of `{ID, Name, Localized Name, Display Name}` objects.
+- **Age**: `{Min, Max}` ranges. `When Missing` and `Now` are filled for Missing Persons. `Projected Birth Years` is the comparison field for both sets (see below). Unidentified cases also carry `Estimated Age At Death`, `Estimated Year of Death`, and `Postmortem Interval` with its unit, each omitted from JSON when unknown.
+- **Physical Description**: height and weight ranges, eye and hair attributes, distinctive features, `Eye Description`, and for unidentified cases `Height Certainty` / `Weight Certainty`.
+- **Clothing and Accessories**: item count and parsed items with category, type, color, size, brand, description, and location.
+- **Physical Features**: item count and parsed items with type, location, value, description.
+- **Circumstances**: status, location and date fields, disappearance and recovery narratives, tribal-land flags, `GPS Coordinates`, an `Agency QA Reviewed` date when present, and a `Geolocation` object from `circumstances.publicGeolocation` (unidentified) or `sighting.publicGeolocation` (missing).
+- **Recovery Details**: the `detailsOfRecovery` block. Missing Persons payloads have no such block, so every value is `null`.
+- **Investigating Agencies**: each with id, case owner flag, name, city, state, county, case number, date reported, and a `Selection` holding the agency record and its `Contact` person.
+- **Media**: photo flag, image count, document count, and a parsed `Images` list. `Has Photo` is set by `CaseParser.has_case_photo`, true only when the case has resolved `images` or a populated `defaultImage`. The `hrefDefaultImage*` pointer URLs are **not** a photo signal, NamUs ships them on every case and they resolve to a placeholder when there's no photo.
+- **Vehicles**: count and parsed items (make, model, color, comment).
+- **Top Level Keys**: sorted list of keys available in the raw payload.
+
+Each case row also repeats four derived fields at top level for easier matching: `Eye Color`, `Hair Color`, `Physical Features Summary`, `Investigating Agency Summary`. Raw nested blobs that were parsed into these fields are pruned from the output.
+
+### Projected birth years
+
+This is how Missing and Unidentified cases get compared on the same scale. An age of N means N <= age < N + 1, so the oldest possible birth year is `year - max_age - 1` and the youngest is `year - min_age`.
 
 | Case set | Birth years come from |
 |---|---|
-| Missing Persons | An exact birth date or year of birth when NamUs has one, otherwise the age when missing and the last contact date (`dateOfLastContact`, or `sighting.date`) |
-| Unidentified Persons | NamUs's own `estimatedYearOfBirth*` estimate when present, otherwise the estimated age range (`estimatedAgeFrom` and `estimatedAgeTo`) and `dateFound` |
+| Missing Persons | An exact birth date or year when NamUs has one, otherwise the age when missing and the last contact date (`dateOfLastContact`, or `sighting.date`) |
+| Unidentified Persons | NamUs's own `estimatedYearOfBirth*` estimate when present, otherwise the estimated age range and `dateFound` |
 
-The range stays empty (`Min` and `Max` are `null`) when the needed age or date is
-missing. Some unidentified cases only carry an age group such as "Adult - Pre 40"
-instead of numeric ages, and those are not projected. A range with only one known
-bound displays as the bare year and `overlaps()` treats the unknown side as
-unbounded (the JSON keeps it `null`), so a partial range can never cause a false
-unmatch.
-Two cases can be compared with `ValueRange.overlaps()`:
+The range stays empty when the needed age or date is missing. Some unidentified cases only carry an age group like "Adult - Pre 40" instead of numeric ages, and those are not projected.
+
+NamUs stores `0` for an unknown year bound. Zero is not a year and is dropped, nothing is floored, capped, or flipped, so case 2009 (sent 0 and 2004) reads `2004` and case 629 (sent only 1970) reads `1970`.
+
+When NamUs sent no real bound at all, the parser derives one from the case's own data (Eleanor's rule, 2026-12-05): with a postmortem interval, the year of the date found minus the interval (Units seen live: Years, Months, Weeks, Days, Hours); without one, the year found, which is NamUs's own habit for the bound (case 388: found 1979-05-21 with no bounds and no PMI reads `1979`). The derived range keeps its lower bound `null` and open. With no date found either, the key is omitted rather than inventing a year.
+
+A range with only one known bound displays as the bare year, and `overlaps()` treats the unknown side as unbounded, so a partial range can never cause a false unmatch.
 
 ```python
 missing.breakdown.age.projected_birth_years.overlaps(
@@ -235,148 +206,33 @@ missing.breakdown.age.projected_birth_years.overlaps(
 )
 ```
 
-For easier downstream matching, each case row repeats these derived fields at top level:
+`CaseParser.parse_case_object(case, case_set)` returns a typed `ParsedCase` before serialization, if you want the objects rather than the dict.
 
-- `Eye Color`
-- `Hair Color`
-- `Physical Features Summary`
-- `Investigating Agency Summary`
+## Filter behaviour
 
-To avoid duplication, raw nested source blobs that are parsed into these fields
-are removed from each case row in orchestrator output.
+The filter flags are **inert** in `CaseOrchestrator.py`, `MissingFullExport.py`, `UnidentifiedFullExport.py`, and `CaseCounts.py`.
 
-`CaseParser.py` also exposes `parse_case_object(case, case_set)` which returns a
-typed `ParsedCase` object from the `CaseModels/` package before serialization, this object
-contains all parsed details in custom section objects.
+The flags get folded into the search params, and `server_payload` forwards only `take`, `skip`, `projections`, `predicates`, and `orderBy` to the Search endpoint. Unlike `fetch_cases`, those flows never call `matches_filters`, so nothing re-applies them client side either.
 
-#### Filter behaviour in the export flows
+Verified against the live API: `MissingFullExport.py --take 5 --state CA --sex Female` returns Male cases.
 
-`CaseOrchestrator.py`, `MissingFullExport.py` and `UnidentifiedFullExport.py` accept the filter
-flags, but in these three scripts the filters have no effect. The flags are folded into the
-search params, and `server_payload` forwards only `take`, `skip`, `projections`, `predicates`
-and `orderBy` to the Search endpoint. Unlike `fetch_cases`, the export flows never call
-`matches_filters`, so nothing re-applies them client side either. Verified against the live API:
-`MissingFullExport.py --take 5 --state CA --sex Female` returns Male cases.
+Client-side filtering only lives in `fetch_cases`, so `--state`, `--sex`, `--age-min`, `--age-max`, `--race-ethnicity`, `--status`, `--yob-min`, `--yob-max`, and `--only-unresolved` work in `MissingPerson.py`, `UnidentifiedPerson.py`, and `UnclaimedPerson.py`, and not anywhere else.
 
-Client-side filtering lives only in `fetch_cases`, so `--state`, `--sex`, `--age-min`,
-`--age-max`, `--race-ethnicity`, `--status`, `--yob-min`, `--yob-max` and `--only-unresolved`
-work when running `MissingPerson.py`, `UnidentifiedPerson.py` and `UnclaimedPerson.py`, and do
-not work in the export or orchestrator flows.
+## Tests
 
-### Count entries across all three case sets
+Tests live under `UnitTests/` (a Python package, it has `__init__.py`) and run fully offline against `UnitTests/fixtures/`. No network access, no live-API mode.
+
+| File | Tests | Covers |
+|---|---|---|
+| `test_parsing.py` | 71 | Which raw NamUs field becomes which typed value, the age and birth-year rules, `ValueRange` overlap rules, the expanded models, photo presence |
+| `test_mapping.py` | 45 | Serialized `Breakdown` shape and raw-blob pruning, the text report, normalized dicts, the search payload allow-list, client-side filters |
+| `test_real_case_validation.py` | 6 | Five genuine live cases pushed through every hop: typed model, serialized `Breakdown`, text report, normalized row |
+
+The `live_*.json` fixtures are verbatim API responses. They don't carry the hand-added `Case Set` key the curated fixtures do, each names its own case set. Each live case covers a path the rule tests don't reach alone: a postmortem interval in years, the zero year-of-death sentinel, tribal land flags with a lone year-of-death bound, an open-ended year of death, and a missing-person case with a vehicle plus sighting geolocation.
+
+One rule per test, named after the behavior it pins, so a failure names what broke rather than which table row it was.
 
 ```bash
-# Count all three case sets
-.venv/bin/python CaseCounts.py
-
-# JSON output
-.venv/bin/python CaseCounts.py --json
-```
-
-The count payload includes:
-
-- `counts`: top-level Search count for each case set
-- `total`: sum of those counts
-
-The filter flags are accepted but do **not** change the reported numbers. `CaseCounts` never
-fetches detail records, and `server_payload` forwards only `take`, `skip`, `projections`,
-`predicates` and `orderBy` to the Search endpoint, so `--state`, `--sex`, `--age-min`,
-`--age-max`, `--race-ethnicity`, `--status`, `--yob-min`, `--yob-max` and `--only-unresolved`
-are dropped before the request. Counts are therefore nationwide totals. To count a filtered
-subset, run one of the case-set scripts with `--json` and count the returned rows.
-
-Flags: `--take`, `--skip`, `--state`, `--age-min`, `--age-max`, `--sex`, `--race-ethnicity`,
-`--status`, `--yob-min`, `--yob-max`, `--only-unresolved`, `--json`.
-
-Count snapshot as of November 7, 2026:
-
-- Total: 65790
-- Missing Persons: 26607
-- Unidentified Persons: 15521
-- Unclaimed Persons: 23662
-
-### Export full unidentified case records with case link and photo marker
-
-```bash
-# First page of unidentified cases, write full payloads to JSON
-.venv/bin/python UnidentifiedFullExport.py --take 100 --output unidentified_full_cases.json
-
-# Fetch every page
-.venv/bin/python UnidentifiedFullExport.py --fetch-all --output unidentified_full_cases.json
-```
-
-Flags: `--take`, `--skip`, `--fetch-all`, `--state`, `--age-min`, `--age-max`, `--sex`,
-`--race-ethnicity`, `--status`, `--max-workers`, `--output`, `--print-json`, `--parsed`. The
-filter flags are accepted but not applied — see
-[Filter behaviour in the export flows](#filter-behaviour-in-the-export-flows).
-
-Each exported case keeps the full NamUs detail payload and adds:
-
-- `Case Link`: public URL like `https://www.namus.gov/UnidentifiedPersons/Case#/163354?nav`
-- `Has Photo`: `true` when the case has resolved `images` or a populated `defaultImage` object
-  (the same `CaseParser.has_case_photo` rule that fills the parsed `Media` section)
-
-Add `--parsed` to write parsed cases instead of raw payloads. Each case then has
-the `Breakdown` object and flattened fields described under the orchestrator, and
-the raw blobs that were parsed are removed:
-
-```bash
-.venv/bin/python UnidentifiedFullExport.py --take 100 --parsed --output unidentified_parsed.json
-```
-
-### Export full missing-person case records with case link
-
-```bash
-# First page of missing-person cases, write full payloads to JSON
-.venv/bin/python MissingFullExport.py --take 100 --output missing_full_cases.json
-
-# Fetch every page
-.venv/bin/python MissingFullExport.py --fetch-all --output missing_full_cases.json
-```
-
-Flags: `--take`, `--skip`, `--fetch-all`, `--state`, `--age-min`, `--age-max`, `--sex`,
-`--race-ethnicity`, `--max-workers`, `--output`, `--print-json`, `--parsed`. The filter flags
-are accepted but not applied — see
-[Filter behaviour in the export flows](#filter-behaviour-in-the-export-flows).
-
-Each exported case keeps the full NamUs detail payload and adds:
-
-- `Case Link`: public URL like `https://www.namus.gov/MissingPersons/Case#/163404?nav`
-
-Add `--parsed` to write parsed cases instead of raw payloads, the same as for the
-unidentified export:
-
-```bash
-.venv/bin/python MissingFullExport.py --take 100 --parsed --output missing_parsed.json
-```
-
-## Running tests
-
-Tests live under `UnitTests/` (which is a Python package — has `__init__.py`) and cover data
-parsing and mapping. Both files run fully offline against the payloads in
-`UnitTests/fixtures/` — there is no network access and no live-API mode.
-
-- `test_parsing.py` — 70 tests. Which raw NamUs field becomes which typed model value, the age
-  and projected-birth-year rules, the `ValueRange` overlap rules that matching relies on, the
-  expanded models (vehicles, recovery details, geolocation, images, contacts, estimates, default
-  image pointers), and photo presence.
-- `test_mapping.py` — 43 tests. Serialized `Breakdown` shape and raw-blob pruning, the text
-  report, normalized case dicts, the search payload allow-list, and the client-side filters.
-- `test_real_case_validation.py` — 6 tests. Five genuine live NamUs cases (saved as
-  `fixtures/live_*.json`, verbatim API responses) pushed through every hop: typed model,
-  serialized `Breakdown`, text report, and normalized search row. Each case carries a path the
-  rule tests do not reach on their own: a postmortem interval in years, the zero year-of-death
-  sentinel, tribal land flags with a lone year-of-death bound, an open-ended year of death, and
-  a missing-person case with a vehicle plus sighting geolocation.
-
-The `live_*.json` fixtures are exactly what the API returned, so they do not carry the
-hand-added `Case Set` key the curated fixtures do; each names its own case set.
-
-One rule per test, named after the behavior it pins, so a failure names what broke rather than
-which table row it was.
-
-```bash
-# 122 tests, offline
 .venv/bin/python -m unittest discover -s UnitTests -t .
 ```
 

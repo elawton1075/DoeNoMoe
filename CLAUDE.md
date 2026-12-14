@@ -1,0 +1,58 @@
+# CLAUDE.md
+
+Guidance for working in the DoeNoMoe repo.
+
+## What this is
+
+A Python pipeline that pulls missing, unidentified, and unclaimed person records from the public NamUs API and parses them into typed models. The end goal is automated cross-set matching, eventually AI-assisted.
+
+## Commands
+
+```bash
+# tests, fully offline, no network needed
+.venv/bin/python -m unittest discover -s UnitTests -t .
+
+# always use the venv python, not bare python3
+.venv/bin/python CaseOrchestrator.py --take 5
+```
+
+Run the tests before and after any change. The suite is the safety net, it covers the parse and serialize path field by field against captured live payloads.
+
+## Layout
+
+- `MissingPerson.py`, `UnidentifiedPerson.py`, `UnclaimedPerson.py`, one per case set. Each is a CLI plus a library with `build_search_params`, `server_payload`, `fetch_case_detail`, `fetch_cases`, `normalize_case`, `matches_filters`.
+- `MissingFullExport.py`, `UnidentifiedFullExport.py`, full payload export, wrap the case-set modules.
+- `CaseOrchestrator.py`, fetches Missing and Unidentified in parallel, parses, renders text or JSON.
+- `CaseCounts.py`, count only, never touches detail records or `CaseParser`.
+- `CaseParser.py`, the single parser. Raw payload in, typed models out.
+- `CaseModels/`, 22 dataclasses, one file per class, all re-exported from `CaseModels/__init__.py`.
+- `UnitTests/`, three test files and `fixtures/` of captured API payloads.
+
+## Things that will bite you
+
+**Filter flags are inert in the export, orchestrator, and count flows.** `server_payload` only forwards `take`, `skip`, `projections`, `predicates`, `orderBy`. Client-side filtering only happens in `fetch_cases`. If you're asked to "fix the filters not working", that's the cause, not a bug in the flag parsing.
+
+**The three case-set modules look like duplicates but aren't.** `extract_state` reads `case["sighting"]["address"]` for Missing and `case["circumstances"]["address"]` for the other two. `extract_sex` checks `subjectDescription` for Missing, `subjectIdentification` for Unclaimed. `normalize_case` produces three completely different schemas. This is real API shape difference, not copy paste. Do not fold these into a shared module.
+
+**`to_dict` on the nested models is live even though nothing calls it by name.** It's a recursive chain: `ParsedCase.to_output_dict` calls `breakdown.to_dict()`, which calls it on eleven nested models. Grepping a model name and finding no call site does not mean it's dead. Check the chain before deleting.
+
+**Unclaimed Persons is deliberately not in the orchestrator.** It's still a goal, the module is unfinished work, not dead code. Don't delete it and don't wire it in without asking.
+
+**The NamUs API is unfriendly.** Search returns only `namus2Number` IDs and accepts no server-side filters, so every query is a search plus N detail fetches. Don't assume you can filter server side.
+
+## Conventions
+
+- Dataclasses in `CaseModels/`, one class per file, with a `to_dict` returning a dict keyed the way the JSON output should read.
+- Comments explain why, variable names are descriptive, no single letters.
+- Every value is stored in exactly one nested model. Derived values are properties, never duplicated fields.
+- Tests: one rule per test, named after the behavior it pins, so a failure names what broke.
+- Unknown numerics from NamUs: `0` is a sentinel for "unknown year", not a real value. Drop it, don't floor or cap it.
+
+## Adding a field
+
+1. Add it to the relevant dataclass in `CaseModels/` and to that class's `to_dict`.
+2. Populate it in `CaseParser.py`.
+3. Add a test to `test_parsing.py` (which raw field maps where) and `test_mapping.py` (that it shows up in the output).
+4. If it affects the text report, check `format_case_text` in `CaseOrchestrator.py`.
+
+The live fixtures in `UnitTests/fixtures/live_*.json` are verbatim API responses. Don't hand-edit them to make a test pass. Capture a new case instead.
