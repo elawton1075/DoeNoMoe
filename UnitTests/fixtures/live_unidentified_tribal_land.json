@@ -1,0 +1,324 @@
+{
+  "caseContributors": [],
+  "caseIdentification": {
+    "caseNumber": "70-1162",
+    "id": 555
+  },
+  "caseIsResolved": false,
+  "circumstances": {
+    "address": {
+      "city": "Atlanta",
+      "county": {
+        "displayName": "Fulton",
+        "id": 507,
+        "name": "Fulton County"
+      },
+      "countyId": 0,
+      "state": {
+        "displayName": "GA",
+        "id": 22,
+        "name": "Georgia"
+      },
+      "stateId": 0
+    },
+    "agencyQAReviewed": "2008-09-01",
+    "circumstancesOfRecovery": "Found in vacant building.",
+    "dateFound": "1970-08-03",
+    "foundOnTribalLand": {
+      "id": 2,
+      "localizedName": "No",
+      "name": "No"
+    },
+    "id": 72154,
+    "publicGeolocation": {
+      "coordinates": {
+        "lat": 33.748752,
+        "lon": -84.38768449999999
+      },
+      "formattedAddress": "Atlanta, GA, USA"
+    },
+    "status": {
+      "id": 1,
+      "localizedName": "Unidentified Deceased",
+      "name": "Unidentified Deceased"
+    }
+  },
+  "clothingAndAccessoriesArticles": [
+    {
+      "article": {
+        "id": 2,
+        "localizedName": "Clothing",
+        "name": "Clothing",
+        "ordinal": 2
+      },
+      "description": "white T-shirt, green cotton trousers, white socks, black boots.",
+      "id": 276,
+      "identityId": 170,
+      "location": {
+        "id": 1,
+        "localizedName": "On the Body",
+        "name": "On the Body"
+      }
+    }
+  ],
+  "createdDateTime": "2007-11-01T13:10:00",
+  "defaultImage": {
+    "defaultImageIdentityId": 816,
+    "id": 171
+  },
+  "detailsOfRecovery": {
+    "allPartsRecovered": true,
+    "conditionOfRemains": {
+      "id": 3,
+      "localizedName": "Not recognizable - Decomposing/putrefaction",
+      "name": "Not recognizable - Decomposing/putrefaction"
+    },
+    "id": 19716
+  },
+  "documents": [],
+  "grantPermissionToPublish": true,
+  "hrefDefaultImagePoster": "/api/CaseSets/NamUs/UnidentifiedPersons/Cases/629/Images/Default/Poster",
+  "hrefDefaultImageThumbnail": "/api/CaseSets/NamUs/UnidentifiedPersons/Cases/629/Images/Default/Thumbnail",
+  "hrefGetRsaInformation": "/api/CaseSets/NamUs/Users/Rsa/Georgia",
+  "id": 629,
+  "idFormatted": "UP629",
+  "images": [
+    {
+      "category": {
+        "canBeDefault": true,
+        "canBePublic": true,
+        "id": 1,
+        "localizedName": "Facial/case ID",
+        "name": "FacialCaseId",
+        "ordinal": 10
+      },
+      "createdDateTime": "2009-11-21T06:48:20",
+      "files": {
+        "original": {
+          "height": 641,
+          "href": "/api/CaseSets/NamUs/UnidentifiedPersons/Cases/629/Images/816/Original",
+          "mimeType": "image/jpg",
+          "storageKey": "10b8b6d00ae44f3b8d4d87f882e96315",
+          "width": 884
+        },
+        "thumbnail": {
+          "height": 87,
+          "href": "/api/CaseSets/NamUs/UnidentifiedPersons/Cases/629/Images/816/Thumbnail",
+          "mimeType": "image/jpg",
+          "storageKey": "2c10413b0dc24c44a80bff5ef560568d",
+          "width": 120
+        }
+      },
+      "hrefDownload": "/api/CaseSets/NamUs/UnidentifiedPersons/Cases/629/Images/816/Download",
+      "id": 921,
+      "identityId": 816,
+      "isPublic": true
+    },
+    {
+      "caption": "Close up of right index finger print.",
+      "category": {
+        "canBeDefault": false,
+        "canBePublic": true,
+        "id": 21,
+        "localizedName": "Other",
+        "name": "Other",
+        "ordinal": 210
+      },
+      "createdDateTime": "2009-10-18T11:50:13",
+      "files": {
+        "original": {
+          "height": 912,
+          "href": "/api/CaseSets/NamUs/UnidentifiedPersons/Cases/629/Images/815/Original",
+          "mimeType": "image/jpg",
+          "storageKey": "f50ae0896f07479ab8eb982ee17c5e51",
+          "width": 1216
+        },
+        "thumbnail": {
+          "height": 90,
+          "href": "/api/CaseSets/NamUs/UnidentifiedPersons/Cases/629/Images/815/Thumbnail",
+          "mimeType": "image/jpg",
+          "storageKey": "372df25a19d547a88723a29f5c28ba0e",
+          "width": 120
+        }
+      },
+      "hrefDownload": "/api/CaseSets/NamUs/UnidentifiedPersons/Cases/629/Images/815/Download",
+      "id": 920,
+      "identityId": 815,
+      "isPublic": true
+    }
+  ],
+  "investigatingAgencies": [
+    {
+      "city": "Atlanta",
+      "county": {
+        "id": 507,
+        "localizedName": "Fulton",
+        "name": "Fulton County"
+      },
+      "countyDisplayName": "Fulton",
+      "id": 428,
+      "isCaseOwner": false,
+      "name": "Atlanta Police Department",
+      "properties": {
+        "agency": {
+          "approved": true,
+          "name": "Atlanta Police Dept"
+        },
+        "contact": {
+          "isPublicEmail": false,
+          "isPublicPhone1": false,
+          "isPublicPhone2": false
+        },
+        "id": 598
+      },
+      "selection": {
+        "agency": {
+          "agencyType": {
+            "id": 1,
+            "localizedName": "Law Enforcement",
+            "name": "Law Enforcement"
+          },
+          "approved": true,
+          "city": "Atlanta",
+          "county": {
+            "id": 507,
+            "localizedName": "Fulton",
+            "name": "Fulton County"
+          },
+          "id": 43148,
+          "jurisdiction": {
+            "id": 4,
+            "localizedName": "Local",
+            "name": "Local"
+          },
+          "name": "Atlanta Police Department",
+          "phone": "4045464235",
+          "state": {
+            "id": 22,
+            "localizedName": "GA",
+            "name": "Georgia"
+          },
+          "street1": "226 Peachtree Street, SW",
+          "websiteUrl": "https://www.atlantapd.org/about-apd/phone-directory",
+          "zipCode": "30303"
+        },
+        "id": 34923
+      },
+      "state": {
+        "id": 22,
+        "localizedName": "GA",
+        "name": "Georgia"
+      },
+      "stateDisplayName": "GA"
+    },
+    {
+      "id": 429,
+      "isCaseOwner": false,
+      "name": "FCME",
+      "properties": {
+        "agency": {
+          "approved": true,
+          "name": "FCME"
+        },
+        "contact": {
+          "firstName": "Tami",
+          "isPublicEmail": false,
+          "isPublicPhone1": false,
+          "isPublicPhone2": false,
+          "lastName": "Schroder"
+        },
+        "id": 599
+      }
+    }
+  ],
+  "modifiedDateTime": "2024-09-17T15:47:26.877",
+  "notes": [],
+  "permissionToPublish": false,
+  "physicalDescription": {
+    "bodyHairDescription": "hairy chest and arms",
+    "eyeDescription": "brown",
+    "hairColor": {
+      "id": 5,
+      "localizedName": "Gray or Partially Gray",
+      "name": "Gray or Partially Gray"
+    },
+    "headHairDescription": "graying reddish hair",
+    "id": 254,
+    "leftEyeColor": {
+      "id": 3,
+      "localizedName": "Brown",
+      "name": "Brown"
+    },
+    "rightEyeColor": {
+      "id": 3,
+      "localizedName": "Brown",
+      "name": "Brown"
+    }
+  },
+  "physicalFeatureDescriptions": [
+    {
+      "description": "heart with arrow through it on lateral left arm; heart with illegible name on right forearm; bottle with ribbon around it on right forearm.",
+      "id": 5836,
+      "identityId": 5119,
+      "physicalFeature": {
+        "id": 7,
+        "localizedName": "Tattoo",
+        "name": "Tattoo",
+        "ordinal": 7
+      }
+    }
+  ],
+  "publicationStatus": {
+    "id": 1,
+    "localizedName": "Published",
+    "name": "Published"
+  },
+  "subjectDescription": {
+    "estimatedAgeFrom": 40,
+    "estimatedAgeGroup": {
+      "id": 11,
+      "localizedName": "Adult - Pre 50",
+      "name": "Adult - Pre 50"
+    },
+    "estimatedAgeTo": 50,
+    "estimatedPostmortemIntervalUnit": {
+      "id": 3,
+      "localizedName": "Days",
+      "name": "Days"
+    },
+    "estimatedYearOfBirthFrom": 1920,
+    "estimatedYearOfBirthTo": 1930,
+    "estimatedYearOfDeathFrom": 1970,
+    "ethnicities": [
+      {
+        "id": 1,
+        "localizedName": "White / Caucasian",
+        "name": "White / Caucasian"
+      }
+    ],
+    "heightCertainty": {
+      "id": 3,
+      "localizedName": "Measured",
+      "name": "Measured"
+    },
+    "heightFrom": 65,
+    "id": 879,
+    "primaryEthnicity": {
+      "id": 0,
+      "localizedName": "White / Caucasian",
+      "name": "White / Caucasian"
+    },
+    "sex": {
+      "id": 1,
+      "localizedName": "Male",
+      "name": "Male"
+    },
+    "weightCertainty": {
+      "id": 2,
+      "localizedName": "Estimated",
+      "name": "Estimated"
+    },
+    "weightFrom": 165
+  },
+  "viewPermission": "public"
+}

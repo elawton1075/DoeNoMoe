@@ -1,0 +1,436 @@
+{
+  "caseContributors": [
+    {
+      "agency": {
+        "approved": true,
+        "city": "Topeka",
+        "county": {
+          "id": 1038,
+          "localizedName": "Shawnee",
+          "name": "Shawnee County"
+        },
+        "id": 39985,
+        "name": "Kansas Bureau of Investigation",
+        "phone": "7852968200",
+        "state": {
+          "id": 4,
+          "localizedName": "KS",
+          "name": "Kansas"
+        },
+        "street1": "1620 SW Tyler Street",
+        "websiteUrl": "http://www.kansas.gov/kbi/",
+        "zipCode": "66612"
+      },
+      "id": 101258,
+      "identityId": 93732,
+      "isPublic": true,
+      "user": {
+        "firstName": "Jennifer",
+        "id": 14599,
+        "isPublicEmail": false,
+        "isPublicPhone1": false,
+        "isPublicPhone2": false,
+        "jobTitle": "Missing Persons Clearinghouse Manager",
+        "lastName": "Slagle",
+        "role": "Law Enforcement",
+        "roleId": 1
+      }
+    }
+  ],
+  "caseIdentification": {
+    "id": 16961
+  },
+  "caseIsResolved": false,
+  "caseOwner": {
+    "id": 18123,
+    "investigatingAgencyIdentityId": 21146
+  },
+  "circumstances": {
+    "circumstancesOfDisappearance": "In February of 1982 Ross and his brother went to a house in the El Dorado area to collect some money. The two drove separately, and upon arriving Ross told his younger brother to leave and they would meet up later. They never did. Days went by with no word from Ross.\n\nThe car Ross had driven to the house in Butler County, was found parked in front of what at the time was a Wichita nightclub, at the corner of Lincoln and Governor. Ross' mother and brothers went to his apartment on East Harry. Nothing seemed out of the ordinary except there was no sign of Ross.\n\nThe KBI and the Butler County Sheriff investigated but say there wasn't enough evidence to make an arrest. Ross is described as a good man who got mixed up with dangerous people.",
+    "id": 25538
+  },
+  "clothingAndAccessoriesArticles": [
+    {
+      "article": {
+        "id": 1,
+        "localizedName": "Accessories",
+        "name": "Accessories",
+        "ordinal": 1
+      },
+      "description": "Round engraved belt buckle",
+      "id": 1701,
+      "identityId": 2691
+    },
+    {
+      "article": {
+        "id": 2,
+        "localizedName": "Clothing",
+        "name": "Clothing",
+        "ordinal": 2
+      },
+      "description": "Brown plain flannel shirt, brown dress pants, and black belt with round engraved belt buckle.",
+      "id": 12316,
+      "identityId": 14531
+    },
+    {
+      "article": {
+        "id": 4,
+        "localizedName": "Footwear",
+        "name": "Footwear",
+        "ordinal": 4
+      },
+      "description": "Tan dingo boots.",
+      "id": 32351,
+      "identityId": 24077
+    }
+  ],
+  "createdDateTime": "2010-07-04T10:52:15",
+  "defaultImage": {
+    "defaultImageIdentityId": 47227,
+    "id": 14265
+  },
+  "documents": [],
+  "grantPermissionToPublish": true,
+  "hasNcmecContributors": false,
+  "hasPendingByNcmec": false,
+  "hrefDefaultImagePoster": "/api/CaseSets/NamUs/MissingPersons/Cases/7614/Images/Default/Poster",
+  "hrefDefaultImageThumbnail": "/api/CaseSets/NamUs/MissingPersons/Cases/7614/Images/Default/Thumbnail",
+  "hrefGetRsaInformation": "/api/CaseSets/NamUs/Users/Rsa/Kansas",
+  "hrefQRCode": "/api/CaseSets/NamUs/MissingPersons/Cases/7614/Images/QRCode",
+  "id": 7614,
+  "idFormatted": "MP7614",
+  "images": [
+    {
+      "caption": "Ross Crane",
+      "category": {
+        "canBeDefault": true,
+        "canBePublic": true,
+        "id": 1,
+        "localizedName": "Facial/case ID",
+        "name": "FacialCaseId",
+        "ordinal": 10
+      },
+      "createdDateTime": "2010-07-04T11:04:33",
+      "files": {
+        "original": {
+          "height": 150,
+          "href": "/api/CaseSets/NamUs/MissingPersons/Cases/7614/Images/47226/Original",
+          "mimeType": "image/jpg",
+          "storageKey": "95927479a0c04d5b844817ab4cc9959d",
+          "width": 112
+        },
+        "thumbnail": {
+          "height": 120,
+          "href": "/api/CaseSets/NamUs/MissingPersons/Cases/7614/Images/47226/Thumbnail",
+          "mimeType": "image/jpg",
+          "storageKey": "b3866ef90dc3429b946f2cc6c20c8373",
+          "width": 90
+        }
+      },
+      "hrefDownload": "/api/CaseSets/NamUs/MissingPersons/Cases/7614/Images/47226/Download",
+      "id": 49634,
+      "identityId": 47226,
+      "isPublic": true
+    },
+    {
+      "caption": "Ross Crane ",
+      "category": {
+        "canBeDefault": true,
+        "canBePublic": true,
+        "id": 1,
+        "localizedName": "Facial/case ID",
+        "name": "FacialCaseId",
+        "ordinal": 10
+      },
+      "createdDateTime": "2010-07-04T11:06:31",
+      "files": {
+        "original": {
+          "height": 150,
+          "href": "/api/CaseSets/NamUs/MissingPersons/Cases/7614/Images/47227/Original",
+          "mimeType": "image/jpg",
+          "storageKey": "35797cdf9a4a496596ba97d35fd5f7e5",
+          "width": 120
+        },
+        "thumbnail": {
+          "height": 120,
+          "href": "/api/CaseSets/NamUs/MissingPersons/Cases/7614/Images/47227/Thumbnail",
+          "mimeType": "image/jpg",
+          "storageKey": "1b3055ef99ca43a1bad1a8d8135ad402",
+          "width": 96
+        }
+      },
+      "hrefDownload": "/api/CaseSets/NamUs/MissingPersons/Cases/7614/Images/47227/Download",
+      "id": 49635,
+      "identityId": 47227,
+      "isPublic": true
+    }
+  ],
+  "investigatingAgencies": [
+    {
+      "city": "El Dorado",
+      "county": {
+        "id": 957,
+        "localizedName": "Butler",
+        "name": "Butler County"
+      },
+      "countyDisplayName": "Butler",
+      "id": 21146,
+      "isCaseOwner": false,
+      "name": "Butler County Sheriff's Office",
+      "selection": {
+        "agency": {
+          "agencyType": {
+            "id": 1,
+            "localizedName": "Law Enforcement",
+            "name": "Law Enforcement"
+          },
+          "approved": true,
+          "city": "El Dorado",
+          "county": {
+            "id": 957,
+            "localizedName": "Butler",
+            "name": "Butler County"
+          },
+          "id": 66007,
+          "jurisdiction": {
+            "id": 3,
+            "localizedName": "County",
+            "name": "County"
+          },
+          "name": "Butler County Sheriff's Office",
+          "phone": "3163224254",
+          "state": {
+            "id": 4,
+            "localizedName": "KS",
+            "name": "Kansas"
+          },
+          "street1": "141 South Gordy",
+          "websiteUrl": "http://www.bucosheriff.org/",
+          "zipCode": "67042"
+        },
+        "id": 129117
+      },
+      "state": {
+        "id": 4,
+        "localizedName": "KS",
+        "name": "Kansas"
+      },
+      "stateDisplayName": "KS"
+    },
+    {
+      "city": "Great Bend",
+      "county": {
+        "id": 954,
+        "localizedName": "Barton",
+        "name": "Barton County"
+      },
+      "countyDisplayName": "Barton",
+      "id": 21148,
+      "isCaseOwner": false,
+      "name": "Kansas Bureau of Investigation",
+      "selection": {
+        "agency": {
+          "agencyType": {
+            "id": 1,
+            "localizedName": "Law Enforcement",
+            "name": "Law Enforcement"
+          },
+          "approved": true,
+          "city": "Great Bend",
+          "county": {
+            "id": 954,
+            "localizedName": "Barton",
+            "name": "Barton County"
+          },
+          "id": 39984,
+          "jurisdiction": {
+            "id": 2,
+            "localizedName": "State",
+            "name": "State"
+          },
+          "name": "Kansas Bureau of Investigation",
+          "phone": "6207924353",
+          "state": {
+            "id": 4,
+            "localizedName": "KS",
+            "name": "Kansas"
+          },
+          "street1": "625 Washington",
+          "websiteUrl": "http://www.kansas.gov/kbi/",
+          "zipCode": "67530"
+        },
+        "id": 129118
+      },
+      "state": {
+        "id": 4,
+        "localizedName": "KS",
+        "name": "Kansas"
+      },
+      "stateDisplayName": "KS"
+    },
+    {
+      "caseNumber": "8790",
+      "city": "Howard",
+      "county": {
+        "id": 974,
+        "localizedName": "Elk",
+        "name": "Elk County"
+      },
+      "countyDisplayName": "Elk",
+      "id": 21149,
+      "isCaseOwner": false,
+      "name": "Elk County Sheriff's Office",
+      "selection": {
+        "agency": {
+          "agencyType": {
+            "id": 1,
+            "localizedName": "Law Enforcement",
+            "name": "Law Enforcement"
+          },
+          "approved": true,
+          "city": "Howard",
+          "county": {
+            "id": 974,
+            "localizedName": "Elk",
+            "name": "Elk County"
+          },
+          "id": 77402,
+          "jurisdiction": {
+            "id": 3,
+            "localizedName": "County",
+            "name": "County"
+          },
+          "name": "Elk County Sheriff's Office",
+          "phone": "6203742108",
+          "state": {
+            "id": 4,
+            "localizedName": "KS",
+            "name": "Kansas"
+          },
+          "street1": "100 North Cedar Street",
+          "websiteUrl": "https://www.elkcountyks.org/index.php/county-departments/elk-county-sheriff",
+          "zipCode": "67349"
+        },
+        "contact": {
+          "firstName": "John",
+          "id": 259717,
+          "isPublicEmail": false,
+          "isPublicPhone1": false,
+          "isPublicPhone2": false,
+          "jobTitle": "Sheriff",
+          "lastName": "Walker"
+        },
+        "id": 129119
+      },
+      "state": {
+        "id": 4,
+        "localizedName": "KS",
+        "name": "Kansas"
+      },
+      "stateDisplayName": "KS"
+    }
+  ],
+  "modifiedDateTime": "2026-02-26T13:50:13.16",
+  "notes": [],
+  "permissionToPublish": false,
+  "physicalDescription": {
+    "hairColor": {
+      "id": 2,
+      "localizedName": "Black",
+      "name": "Black"
+    },
+    "headHairDescription": "Black. Hair may have been brown",
+    "id": 21506,
+    "leftEyeColor": {
+      "id": 3,
+      "localizedName": "Brown",
+      "name": "Brown"
+    },
+    "rightEyeColor": {
+      "id": 3,
+      "localizedName": "Brown",
+      "name": "Brown"
+    }
+  },
+  "physicalFeatureDescriptions": [],
+  "physicalFeaturesNoKnownInformationIndicator": {
+    "id": 40475,
+    "noKnownInformation": true
+  },
+  "primaryInvestigatingAgency": {
+    "id": 66007,
+    "isCaseOwner": false,
+    "name": "Butler County Sheriff's Office"
+  },
+  "publicationStatus": {
+    "id": 1,
+    "localizedName": "Published",
+    "name": "Published"
+  },
+  "sighting": {
+    "address": {
+      "city": "El Dorado",
+      "county": {
+        "displayName": "Elk",
+        "id": 974,
+        "name": "Elk County"
+      },
+      "countyId": 0,
+      "state": {
+        "displayName": "KS",
+        "id": 4,
+        "name": "Kansas"
+      },
+      "stateId": 0
+    },
+    "date": "1982-02-19",
+    "id": 23267,
+    "publicGeolocation": {
+      "coordinates": {
+        "lat": 37.81724,
+        "lon": -96.8622524
+      },
+      "formattedAddress": "El Dorado, KS 67042, USA"
+    }
+  },
+  "subjectDescription": {
+    "ethnicities": [
+      {
+        "id": 1,
+        "localizedName": "White / Caucasian",
+        "name": "White / Caucasian"
+      }
+    ],
+    "heightFrom": 65,
+    "id": 106400,
+    "primaryEthnicity": {
+      "id": 0,
+      "localizedName": "White / Caucasian",
+      "name": "White / Caucasian"
+    },
+    "sex": {
+      "id": 1,
+      "localizedName": "Male",
+      "name": "Male"
+    },
+    "tribeAssociations": [],
+    "weightFrom": 120,
+    "weightTo": 125
+  },
+  "subjectIdentification": {
+    "computedMissingMaxAge": 36,
+    "computedMissingMinAge": 36,
+    "currentMaxAge": 81,
+    "currentMinAge": 81,
+    "firstName": "Ross",
+    "id": 156775,
+    "lastName": "Crane"
+  },
+  "vehicles": [
+    {
+      "comment": "Vehicle has since been located",
+      "id": 5653
+    }
+  ],
+  "viewPermission": "public"
+}

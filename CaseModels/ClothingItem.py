@@ -14,6 +14,7 @@ class ClothingItem:
     size: str
     brand: str
     description: str
+    location: str = ""
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -23,5 +24,6 @@ class ClothingItem:
             "Size": self.size,
             "Brand": self.brand,
             "Description": self.description,
+            "Location": self.location,
         }
 

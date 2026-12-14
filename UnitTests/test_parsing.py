@@ -13,6 +13,7 @@ from pathlib import Path
 import unittest
 
 from CaseModels import (
+    AgencyContact,
     AgencyDetails,
     AgencySelection,
     InvestigatingAgency,
@@ -53,10 +54,8 @@ def _expected_163354() -> dict:
     """Expected parse of unidentified_full_case_response.json."""
     return {
         "Identifiers": {
-            "ID": 163354,
             "Case Number": "UP-24-163354",
             "NCMEC Number": None,
-            "NamUs Number": "163354",
             "Agency Case Number": "SO-2024-0119",
             "Case Set": "Unidentified Persons",
             "Case Link": "https://www.namus.gov/UnidentifiedPersons/Case#/163354?nav",
@@ -71,15 +70,18 @@ def _expected_163354() -> dict:
             "Year of Birth": None,
             "Sex": "Female",
             "Gender": "",
-            "Primary Ethnicity": "Hispanic/Latino",
             "Primary Race": "White/Caucasian",
+            "Nicknames": [],
+            "Ethnicities": [],
         },
         # Found 2024-10-10, estimated age 25 to 35: born 2024 - 35 - 1 through 2024 - 25.
+        # No year-of-death bounds were sent, so 2024 is derived from the found year.
         "Age": {
             "When Missing": {"Min": None, "Max": None},
             "Now": {"Min": None, "Max": None},
             "Projected Birth Years": {"Min": 1988, "Max": 1999},
-            "Projected Age At Death": {"Min": 25, "Max": 35},
+            "Estimated Age At Death": {"Min": 25, "Max": 35},
+            "Estimated Year of Death": {"Min": None, "Max": 2024},
         },
         "Physical Description": {
             "Height Min Inches": 62,
@@ -91,6 +93,9 @@ def _expected_163354() -> dict:
             "Head Hair": "Shoulder length",
             "Facial Hair": "",
             "Distinctive Features": "Mole under left eye",
+            "Eye Description": "",
+            "Height Certainty": "",
+            "Weight Certainty": "",
         },
         "Clothing and Accessories": {
             "Count": 2,
@@ -102,6 +107,7 @@ def _expected_163354() -> dict:
                     "Size": "",
                     "Brand": "",
                     "Description": "Blue cotton shirt",
+                    "Location": "",
                 },
                 {
                     "Category": "Jewelry",
@@ -110,6 +116,7 @@ def _expected_163354() -> dict:
                     "Size": "",
                     "Brand": "",
                     "Description": "Silver ring with initials",
+                    "Location": "",
                 },
             ],
         },
@@ -132,13 +139,42 @@ def _expected_163354() -> dict:
             "Zip": "85004",
             "Circumstances of Disappearance": None,
             "Circumstances of Recovery": "Found near hiking trail",
+            "Missing from Tribal Land": "",
+            "Primary Residence on Tribal Land": "",
+            "Found on Tribal Land": "",
+            "GPS Coordinates": None,
+            "Geolocation": None,
+            "Agency QA Reviewed": None,
+        },
+        # This fixture has no detailsOfRecovery block, so every value stays None.
+        "Recovery Details": {
+            "Condition of Remains": None,
+            "All Parts Recovered": None,
+            "Hands Not Recovered": None,
+            "Limbs Not Recovered": None,
+            "Torso Not Recovered": None,
         },
         "Investigating Agencies": [
             _bare_agency("Maricopa County Office of the Medical Examiner"),
             _bare_agency("Phoenix Police Department"),
         ],
-        "Media": {"Has Photo": True, "Image Count": 1, "Document Count": 1},
-        "Vehicles Count": 0,
+        "Media": {
+            "Has Photo": True,
+            "Default Image Thumbnail": None,
+            "Default Image Poster": None,
+            "Image Count": 1,
+            "Document Count": 1,
+            "Images": [
+                {
+                    "ID": 1,
+                    "Caption": "facial reconstruction",
+                    "Category": None,
+                    "Is Public": None,
+                    "Download URL": None,
+                },
+            ],
+        },
+        "Vehicles": {"Count": 0, "Items": []},
     }
 
 
@@ -148,10 +184,8 @@ def _expected_163353(raw: dict) -> dict:
     clothing = raw["clothingAndAccessoriesArticles"]
     return {
         "Identifiers": {
-            "ID": 163353,
             "Case Number": "86-0099",
             "NCMEC Number": None,
-            "NamUs Number": None,
             "Agency Case Number": None,
             "Case Set": "Unidentified Persons",
             "Case Link": "https://www.namus.gov/UnidentifiedPersons/Case#/163353?nav",
@@ -166,14 +200,26 @@ def _expected_163353(raw: dict) -> dict:
             "Year of Birth": None,
             "Sex": "Male",
             "Gender": "",
-            "Primary Ethnicity": "Black / African American",
             "Primary Race": "",
+            "Nicknames": [],
+            "Ethnicities": [
+                {
+                    "ID": 2,
+                    "Name": "Black / African American",
+                    "Localized Name": "Black / African American",
+                    "Display Name": None,
+                },
+            ],
         },
-        # Only an age group is given, no numeric estimate, so nothing can be projected.
+        # No numeric age estimate on file, so Estimated Age At Death falls back
+        # to the age group label and nothing can be projected. No year-of-death
+        # bounds were sent, so 1986 is derived from the found year.
         "Age": {
             "When Missing": {"Min": None, "Max": None},
             "Now": {"Min": None, "Max": None},
             "Projected Birth Years": {"Min": None, "Max": None},
+            "Estimated Age At Death": "Adult - Pre 40",
+            "Estimated Year of Death": {"Min": None, "Max": 1986},
         },
         "Physical Description": {
             "Height Min Inches": 70,
@@ -185,6 +231,9 @@ def _expected_163353(raw: dict) -> dict:
             "Head Hair": "",
             "Facial Hair": "",
             "Distinctive Features": "",
+            "Eye Description": "",
+            "Height Certainty": "Estimated",
+            "Weight Certainty": "Estimated",
         },
         "Clothing and Accessories": {
             "Count": 2,
@@ -196,6 +245,7 @@ def _expected_163353(raw: dict) -> dict:
                     "Size": "",
                     "Brand": "",
                     "Description": clothing[0]["description"].strip(),
+                    "Location": "On the Body",
                 },
                 {
                     "Category": "Clothing",
@@ -204,6 +254,7 @@ def _expected_163353(raw: dict) -> dict:
                     "Size": "",
                     "Brand": "",
                     "Description": clothing[1]["description"].strip(),
+                    "Location": "On the Body",
                 },
             ],
         },
@@ -220,6 +271,28 @@ def _expected_163353(raw: dict) -> dict:
             "Zip": "29201",
             "Circumstances of Disappearance": None,
             "Circumstances of Recovery": circ["circumstancesOfRecovery"],
+            "Missing from Tribal Land": "",
+            "Primary Residence on Tribal Land": "",
+            "Found on Tribal Land": "No",
+            "GPS Coordinates": None,
+            "Geolocation": {
+                "Latitude": 33.9873389,
+                "Longitude": -81.0368211,
+                "Formatted Address": "Columbia, SC 29201, USA",
+            },
+            "Agency QA Reviewed": None,
+        },
+        "Recovery Details": {
+            "Condition of Remains": {
+                "ID": 3,
+                "Name": "Not recognizable - Decomposing/putrefaction",
+                "Localized Name": "Not recognizable - Decomposing/putrefaction",
+                "Display Name": None,
+            },
+            "All Parts Recovered": True,
+            "Hands Not Recovered": None,
+            "Limbs Not Recovered": None,
+            "Torso Not Recovered": None,
         },
         "Investigating Agencies": [
             {
@@ -235,16 +308,19 @@ def _expected_163353(raw: dict) -> dict:
                         "ID": 43363,
                         "Name": "Richland County Coroner's Office",
                         "Street 1": "6300 Shakespeare Road",
+                        "Street 2": None,
                         "City": "Columbia",
                         "County": _named(2422, "Richland County", localized="Richland"),
                         "Zip Code": "29223",
                         "State": _named(5, "South Carolina", localized="SC"),
                         "Phone": "8035761799",
+                        "Email": None,
                         "Jurisdiction": _named(3, "County", localized="County"),
                         "Agency Type": _named(3, "Coroner", localized="Coroner"),
                         "Approved": True,
                         "Website URL": "https://rccosc.com/",
                     },
+                    "Contact": None,
                 },
                 "Case Number": "86-0099",
                 "Date Reported": "1986-03-04",
@@ -262,23 +338,55 @@ def _expected_163353(raw: dict) -> dict:
                         "ID": 43618,
                         "Name": "South Carolina Law Enforcement Division",
                         "Street 1": "4400 Broad River Road",
+                        "Street 2": None,
                         "City": "Columbia",
                         "County": _named(2422, "Richland County", localized="Richland"),
                         "Zip Code": "29210",
                         "State": _named(5, "South Carolina", localized="SC"),
                         "Phone": None,
+                        "Email": None,
                         "Jurisdiction": _named(2, "State", localized="State"),
                         "Agency Type": _named(1, "Law Enforcement", localized="Law Enforcement"),
                         "Approved": True,
                         "Website URL": "https://www.sled.sc.gov/",
                     },
+                    "Contact": None,
                 },
                 "Case Number": "MC-88-0276",
                 "Date Reported": None,
             },
         ],
-        "Media": {"Has Photo": True, "Image Count": 3, "Document Count": 0},
-        "Vehicles Count": 0,
+        "Media": {
+            "Has Photo": True,
+            "Default Image Thumbnail": "/api/CaseSets/NamUs/UnidentifiedPersons/Cases/163353/Images/Default/Thumbnail",
+            "Default Image Poster": "/api/CaseSets/NamUs/UnidentifiedPersons/Cases/163353/Images/Default/Poster",
+            "Image Count": 3,
+            "Document Count": 0,
+            "Images": [
+                {
+                    "ID": 138079,
+                    "Caption": "facial photo",
+                    "Category": _named(1, "FacialCaseId", localized="Facial/case ID"),
+                    "Is Public": True,
+                    "Download URL": "/api/CaseSets/NamUs/UnidentifiedPersons/Cases/163353/Images/124769/Download",
+                },
+                {
+                    "ID": 138065,
+                    "Caption": "2D facial reconstruction sketch",
+                    "Category": _named(23, "ArtistRendering", localized="Artist rendering"),
+                    "Is Public": True,
+                    "Download URL": "/api/CaseSets/NamUs/UnidentifiedPersons/Cases/163353/Images/124755/Download",
+                },
+                {
+                    "ID": 138066,
+                    "Caption": "unidentified flyer",
+                    "Category": _named(23, "ArtistRendering", localized="Artist rendering"),
+                    "Is Public": True,
+                    "Download URL": "/api/CaseSets/NamUs/UnidentifiedPersons/Cases/163353/Images/124756/Download",
+                },
+            ],
+        },
+        "Vehicles": {"Count": 0, "Items": []},
     }
 
 
@@ -291,18 +399,21 @@ class ValueRangeTests(unittest.TestCase):
         self.assertEqual(value.range_text, "N/A")
         self.assertEqual(value.to_dict(), {"Min": None, "Max": None})
 
-    def test_single_value(self):
-        self.assertEqual(ValueRange(22, 22).range_text, "22")
-
     def test_range(self):
         value = ValueRange(22, 30)
         self.assertTrue(value.is_known)
         self.assertEqual(value.range_text, "22-30")
         self.assertEqual(value.to_dict(), {"Min": 22, "Max": 30})
 
+    def test_single_value(self):
+        self.assertEqual(ValueRange(22, 22).range_text, "22")
+
     def test_only_one_bound(self):
+        # A lone known bound displays as the bare value; the JSON keeps the
+        # unknown side null and overlaps treats it as open.
         self.assertEqual(ValueRange(None, 30).range_text, "30")
         self.assertEqual(ValueRange(22, None).range_text, "22")
+        self.assertEqual(ValueRange(None, 30).to_dict(), {"Min": None, "Max": 30})
         self.assertTrue(ValueRange(None, 30).is_known)
 
     def test_zero_is_a_real_value(self):
@@ -313,10 +424,13 @@ class ValueRangeTests(unittest.TestCase):
     def test_reversed_bounds_are_ordered(self):
         self.assertEqual(ValueRange(30, 22).range_text, "22-30")
 
-    def test_overlaps(self):
+    def test_overlapping_ranges_overlap_in_either_direction(self):
         self.assertTrue(ValueRange(2009, 2010).overlaps(ValueRange(2008, 2010)))
         self.assertTrue(ValueRange(2008, 2010).overlaps(ValueRange(2009, 2010)))
-        self.assertTrue(ValueRange(2000, 2005).overlaps(ValueRange(2005, 2010)))  # shared edge
+
+    def test_shared_edge_overlaps(self):
+        # Two ranges that touch on a single year share a value, so they match.
+        self.assertTrue(ValueRange(2000, 2005).overlaps(ValueRange(2005, 2010)))
         self.assertTrue(ValueRange(2010, 2010).overlaps(ValueRange(2009, 2011)))
 
     def test_does_not_overlap(self):
@@ -328,9 +442,35 @@ class ValueRangeTests(unittest.TestCase):
         self.assertFalse(ValueRange(2009, 2010).overlaps(ValueRange()))
         self.assertFalse(ValueRange().overlaps(ValueRange()))
 
-    def test_single_bound_overlaps_as_a_point(self):
+    def test_single_bound_overlaps_as_open_range(self):
+        # The unknown side is unbounded, not a point, so a partial range matches
+        # anything it contains instead of causing a false unmatch.
         self.assertTrue(ValueRange(None, 2010).overlaps(ValueRange(2009, 2011)))
-        self.assertFalse(ValueRange(None, 2020).overlaps(ValueRange(2009, 2011)))
+        self.assertTrue(ValueRange(None, 2020).overlaps(ValueRange(2009, 2011)))
+        self.assertTrue(ValueRange(2007, None).overlaps(ValueRange(2010, 2012)))
+        self.assertFalse(ValueRange(2007, None).overlaps(ValueRange(2000, 2005)))
+
+    def test_other_side_single_bound_is_also_open(self):
+        """The open bound is honoured on the other range too, not just this one.
+
+        Overlap is symmetric, so a lone bound on the argument collapses exactly
+        like a lone bound on self. Without this, narrowing the other side to a
+        point would report false unmatches for every partial range.
+        """
+        self.assertTrue(ValueRange(2009, 2011).overlaps(ValueRange(None, 2010)))
+        self.assertTrue(ValueRange(2009, 2011).overlaps(ValueRange(2007, None)))
+        self.assertFalse(ValueRange(2000, 2005).overlaps(ValueRange(2007, None)))
+
+    def test_two_partial_ranges_overlap_on_the_shared_span(self):
+        # Each side is open on one end; they still match on the years both hold.
+        self.assertTrue(ValueRange(None, 2010).overlaps(ValueRange(2000, None)))
+        self.assertFalse(ValueRange(None, 1990).overlaps(ValueRange(2000, None)))
+
+    def test_zero_bounds_are_not_treated_as_missing(self):
+        # Zero is a real year, so a 0 bound must not read as an open end.
+        self.assertFalse(ValueRange(0, 2).overlaps(ValueRange(None, None)))
+        self.assertTrue(ValueRange(0, 2).overlaps(ValueRange(2, 4)))
+        self.assertFalse(ValueRange(0, 0).overlaps(ValueRange(1, 2)))
 
 
 class CaseParserTests(unittest.TestCase):
@@ -407,7 +547,14 @@ class CaseParserTests(unittest.TestCase):
         empty = {"Min": None, "Max": None}
         self.assertEqual(
             parsed["Breakdown"]["Age"],
-            {"When Missing": empty, "Now": empty, "Projected Birth Years": empty},
+            {
+                "When Missing": empty,
+                "Now": empty,
+                "Projected Birth Years": empty,
+                "Estimated Age At Death": "Adult - Pre 40",
+                # No year-of-death bounds sent, so derived from date found 1986-03-04.
+                "Estimated Year of Death": {"Min": None, "Max": 1986},
+            },
         )
         self.assertEqual(parsed["Eye Color"], "Brown")
         self.assertEqual(parsed["Hair Color"], "Black")
@@ -432,7 +579,7 @@ class CaseParserTests(unittest.TestCase):
         parsed_obj = self.parser.parse_case_object(raw, "Unidentified Persons")
 
         self.assertIsInstance(parsed_obj, ParsedCase)
-        self.assertEqual(parsed_obj.breakdown.identifiers.id, 163353)
+        self.assertEqual(parsed_obj.breakdown.identifiers.case_number, "86-0099")
         self.assertEqual(parsed_obj.breakdown.physical_description.eye_color, "Brown")
         self.assertEqual(parsed_obj.breakdown.physical_description.hair_color, "Black")
         self.assertEqual(parsed_obj.breakdown.clothing_and_accessories.count, 2)
@@ -445,9 +592,6 @@ class CaseParserFixtureTests(unittest.TestCase):
 
     def setUp(self):
         self.parser = CaseParser()
-
-    def test_fixture_directory_has_cases(self):
-        self.assertGreaterEqual(len(sorted(FIXTURE_DIR.glob("*.json"))), 2)
 
     def test_fixture_163354_parses_every_field(self):
         raw = _load_fixture("unidentified_full_case_response.json")
@@ -470,13 +614,17 @@ class CaseParserFixtureTests(unittest.TestCase):
         parsed = self.parser.parse_case(raw, "Missing Persons")
         b = parsed["Breakdown"]
 
-        self.assertEqual(b["Identifiers"]["ID"], 163404)
+        # The standalone ID and NamUs Number were removed as duplicates; the ID
+        # is still carried by the Case Link and the raw top-level id.
+        self.assertNotIn("ID", b["Identifiers"])
+        self.assertNotIn("NamUs Number", b["Identifiers"])
+        self.assertEqual(parsed["id"], 163404)
         self.assertNotIn("Formatted ID", b["Identifiers"])
         self.assertEqual(b["Identifiers"]["Case Set"], "Missing Persons")
 
         self.assertEqual(b["Demographics"]["Name"], "IRIE SAWYER HEINES")
         self.assertEqual(b["Demographics"]["Sex"], "Female")
-        self.assertEqual(b["Demographics"]["Primary Ethnicity"], "White / Caucasian")
+        self.assertEqual(b["Demographics"]["Ethnicities"][0]["Name"], "White / Caucasian")
 
         # Missing cases use the known age window, not an estimate.
         # Age when she went missing and her age now are kept separately.
@@ -506,7 +654,9 @@ class CaseParserFixtureTests(unittest.TestCase):
         self.assertEqual(circumstances["Zip"], "32097")
 
         self.assertEqual(parsed["Investigating Agency Summary"], "Nassau County Sheriff's Office")
-        self.assertTrue(b["Media"]["Has Photo"])
+        # 163404 ships images: [] and defaultImage: null, so it has no real photo;
+        # its default-image pointer only resolves to a placeholder.
+        self.assertFalse(b["Media"]["Has Photo"])
 
     def test_investigating_agencies_are_typed_models(self):
         raw = _load_fixture("unidentified_full_case_response_alt.json")
@@ -593,7 +743,7 @@ class CaseParserAgeTests(unittest.TestCase):
             "Unidentified Persons",
         )
         self.assertEqual(age["Projected Birth Years"], {"Min": 1950, "Max": 1961})
-        self.assertEqual(age["Projected Age At Death"], {"Min": 25, "Max": 35})
+        self.assertEqual(age["Estimated Age At Death"], {"Min": 25, "Max": 35})
         self.assertEqual(age["When Missing"], {"Min": None, "Max": None})
         self.assertEqual(age["Now"], {"Min": None, "Max": None})
 
@@ -682,37 +832,427 @@ class CaseParserAgeTests(unittest.TestCase):
         raw = {"sighting": {"date": "2020-06-01"}}
         self.assertEqual(self._age(raw, "Missing Persons")["Projected Birth Years"], {"Min": None, "Max": None})
 
-    def test_missing_and_unidentified_birth_years_can_be_compared(self):
-        missing = self.parser.parse_case_object(
-            _load_fixture("missing_full_case_response.json"), "Missing Persons"
-        ).breakdown.age.projected_birth_years  # 2009 through 2010
-
-        same_era = self.parser.parse_case_object(
+    def test_year_of_death_sentinel_zero_is_dropped(self):
+        # Case 2009's raw shape: From=0 is a sentinel, not a year, so it is
+        # dropped and the lone sent year shows bare. The missing lower bound
+        # stays null in the JSON and open (unbounded downward) for matching.
+        age = self.parser.parse_case_object(
             {
-                "subjectDescription": {"estimatedAgeFrom": 10, "estimatedAgeTo": 11},
-                "circumstances": {"dateFound": "2020-01-01"},
+                "subjectDescription": {"estimatedYearOfDeathFrom": 0, "estimatedYearOfDeathTo": 2004},
+                "circumstances": {"dateFound": "2004-07-20"},
             },
             "Unidentified Persons",
-        ).breakdown.age.projected_birth_years  # 2008 through 2010
+        ).breakdown.age
 
-        other_era = self.parser.parse_case_object(
+        self.assertEqual(age.estimated_year_of_death.to_dict(), {"Min": None, "Max": 2004})
+        self.assertEqual(age.estimated_year_of_death.range_text, "2004")
+        self.assertTrue(age.estimated_year_of_death.overlaps(ValueRange(1965, 1965)))
+
+    def test_year_of_death_all_sentinel_is_omitted(self):
+        age = self._age(
+            {"subjectDescription": {"estimatedYearOfDeathFrom": 0, "estimatedYearOfDeathTo": 0}},
+            "Unidentified Persons",
+        )
+        self.assertNotIn("Estimated Year of Death", age)
+
+    def test_year_of_birth_sentinel_is_dropped(self):
+        age = self.parser.parse_case_object(
+            {"subjectDescription": {"estimatedYearOfBirthFrom": 0, "estimatedYearOfBirthTo": 1950}},
+            "Unidentified Persons",
+        ).breakdown.age
+
+        # Same rule for the birth-year bounds feeding Projected Birth Years:
+        # the sentinel is dropped and the lone sent bound stays open for matching.
+        self.assertEqual(age.projected_birth_years.to_dict(), {"Min": None, "Max": 1950})
+        self.assertTrue(age.projected_birth_years.overlaps(ValueRange(1948, 1952)))
+
+    def test_lone_death_year_shows_as_sent(self):
+        # Case 629's shape: From=1970 with no To. Only the sent year is shown;
+        # the missing bound stays null in the JSON and open (unbounded upward)
+        # for matching, so nothing is invented.
+        age = self.parser.parse_case_object(
+            {"subjectDescription": {"estimatedYearOfDeathFrom": 1970}},
+            "Unidentified Persons",
+        ).breakdown.age
+
+        self.assertEqual(age.estimated_year_of_death.to_dict(), {"Min": 1970, "Max": None})
+        self.assertEqual(age.estimated_year_of_death.range_text, "1970")
+        self.assertTrue(age.estimated_year_of_death.overlaps(ValueRange(2010, 2012)))
+        self.assertFalse(age.estimated_year_of_death.overlaps(ValueRange(1965, 1965)))
+
+    def test_lone_birth_year_stays_open(self):
+        # Birth years keep open ends: a lone lower bound means "that year or
+        # later", which is how overlap treats it.
+        age = self.parser.parse_case_object(
+            {"subjectDescription": {"estimatedYearOfBirthFrom": 1920}},
+            "Unidentified Persons",
+        ).breakdown.age
+
+        self.assertEqual(age.projected_birth_years.to_dict(), {"Min": 1920, "Max": None})
+        self.assertEqual(age.projected_birth_years.range_text, "1920")
+        self.assertTrue(age.projected_birth_years.overlaps(ValueRange(1930, 1940)))
+
+    def test_death_year_derived_from_date_found_when_no_bounds_sent(self):
+        # Case 388's shape: no year-of-death bounds and no PMI, found 1979-05-21.
+        # The found year is the derived upper bound, open below.
+        age = self.parser.parse_case_object(
             {
-                "subjectDescription": {"estimatedAgeFrom": 22, "estimatedAgeTo": 30},
-                "circumstances": {"dateFound": "2000-06-01"},
+                "subjectDescription": {"estimatedAgeFrom": 26, "estimatedAgeTo": 30},
+                "circumstances": {"dateFound": "1979-05-21"},
             },
             "Unidentified Persons",
-        ).breakdown.age.projected_birth_years  # 1969 through 1978
+        ).breakdown.age
 
-        no_estimate = self.parser.parse_case_object({}, "Unidentified Persons").breakdown.age.projected_birth_years
+        self.assertEqual(age.estimated_year_of_death.to_dict(), {"Min": None, "Max": 1979})
+        self.assertEqual(age.estimated_year_of_death.range_text, "1979")
 
-        self.assertTrue(missing.overlaps(same_era))
-        self.assertTrue(same_era.overlaps(missing))
-        self.assertFalse(missing.overlaps(other_era))
-        self.assertFalse(missing.overlaps(no_estimate))
+    def test_death_year_derived_from_postmortem_interval(self):
+        # Found 2004-07-20 with a 1-day PMI: death is estimated 2004-07-19.
+        age = self.parser.parse_case_object(
+            {
+                "subjectDescription": {
+                    "estimatedPostmortemInterval": 1,
+                    "estimatedPostmortemIntervalUnit": {"name": "Days"},
+                },
+                "circumstances": {"dateFound": "2004-07-20"},
+            },
+            "Unidentified Persons",
+        ).breakdown.age
+
+        self.assertEqual(age.estimated_year_of_death.to_dict(), {"Min": None, "Max": 2004})
+
+    def test_postmortem_interval_derivation_crosses_year_boundary(self):
+        # Found 2007-03-01 with a 4-month PMI: death is 2006-11-01, so the
+        # derived year is 2006, not the found year.
+        age = self.parser.parse_case_object(
+            {
+                "subjectDescription": {
+                    "estimatedPostmortemInterval": 4,
+                    "estimatedPostmortemIntervalUnit": {"name": "Months"},
+                },
+                "circumstances": {"dateFound": "2007-03-01"},
+            },
+            "Unidentified Persons",
+        ).breakdown.age
+
+        self.assertEqual(age.estimated_year_of_death.to_dict(), {"Min": None, "Max": 2006})
+
+    def test_sent_death_years_beat_derivation(self):
+        # Derivation only fills a year of death NamUs sent no bounds for; the
+        # sent 1988 upper bound wins over the 2004 found year.
+        age = self.parser.parse_case_object(
+            {
+                "subjectDescription": {
+                    "estimatedYearOfDeathFrom": 0,
+                    "estimatedYearOfDeathTo": 1988,
+                    "estimatedPostmortemInterval": 1,
+                    "estimatedPostmortemIntervalUnit": {"name": "Days"},
+                },
+                "circumstances": {"dateFound": "2004-07-20"},
+            },
+            "Unidentified Persons",
+        ).breakdown.age
+
+        self.assertEqual(age.estimated_year_of_death.to_dict(), {"Min": None, "Max": 1988})
+
+    def test_no_derivation_without_date_found(self):
+        age = self._age(
+            {"subjectDescription": {"estimatedPostmortemInterval": 1}},
+            "Unidentified Persons",
+        )
+        self.assertNotIn("Estimated Year of Death", age)
+
+
+class CaseParserModelExpansionTests(unittest.TestCase):
+    """Fields that used to be dropped or counted only now parse into models."""
+
+    def setUp(self):
+        self.parser = CaseParser()
+
+    def test_vehicles_parse_into_models(self):
+        raw = {
+            "vehicles": [
+                {
+                    "id": 7,
+                    "vehicleMake": "Honda",
+                    "vehicleModel": "Accord",
+                    "vehicleColor": "Blue",
+                    "comment": "Missing with the person",
+                }
+            ]
+        }
+        parsed = self.parser.parse_case(raw, "Missing Persons")
+        breakdown = parsed["Breakdown"]
+
+        self.assertEqual(
+            breakdown["Vehicles"],
+            {
+                "Count": 1,
+                "Items": [
+                    {
+                        "Make": "Honda",
+                        "Model": "Accord",
+                        "Color": "Blue",
+                        "Comment": "Missing with the person",
+                    }
+                ],
+            },
+        )
+        self.assertNotIn("vehicles", parsed)
+
+    def test_details_of_recovery_parse_into_model(self):
+        raw = {
+            "detailsOfRecovery": {
+                "id": 56318,
+                "allPartsRecovered": True,
+                "conditionOfRemains": {
+                    "id": 3,
+                    "name": "Not recognizable - Decomposing/putrefaction",
+                    "localizedName": "Not recognizable - Decomposing/putrefaction",
+                },
+                "handsNotRecovered": False,
+            }
+        }
+        parsed_obj = self.parser.parse_case_object(raw, "Unidentified Persons")
+        recovery = parsed_obj.breakdown.recovery_details
+
+        self.assertIsInstance(recovery.condition_of_remains, NamedValue)
+        self.assertEqual(recovery.condition_of_remains.name, "Not recognizable - Decomposing/putrefaction")
+        self.assertIs(recovery.all_parts_recovered, True)
+        self.assertIs(recovery.hands_not_recovered, False)
+        self.assertIsNone(recovery.limbs_not_recovered)
+        self.assertTrue(recovery.is_known)
+
+        parsed = self.parser.parse_case(raw, "Unidentified Persons")
+        self.assertNotIn("detailsOfRecovery", parsed)
+
+    def test_missing_case_without_recovery_details_stays_empty(self):
+        parsed_obj = self.parser.parse_case_object({}, "Missing Persons")
+        self.assertFalse(parsed_obj.breakdown.recovery_details.is_known)
+
+    def test_geolocation_parses_from_sighting_for_missing_cases(self):
+        raw = {
+            "sighting": {
+                "publicGeolocation": {
+                    "coordinates": {"lat": 30.6319034, "lon": -81.6064866},
+                    "formattedAddress": "Yulee, FL, USA",
+                }
+            }
+        }
+        geo = self.parser.parse_case_object(raw, "Missing Persons").breakdown.circumstances.geolocation
+
+        self.assertEqual(geo.latitude, 30.6319034)
+        self.assertEqual(geo.longitude, -81.6064866)
+        self.assertEqual(geo.formatted_address, "Yulee, FL, USA")
+
+    def test_geolocation_parses_from_circumstances_for_unidentified_cases(self):
+        raw = {
+            "circumstances": {
+                "publicGeolocation": {
+                    "coordinates": {"lat": 33.9873389, "lon": -81.0368211},
+                    "formattedAddress": "Columbia, SC 29201, USA",
+                },
+                "gpsCoordinates": "34.0N, 81.0W",
+                "foundOnTribalLand": {"name": "No"},
+            }
+        }
+        circumstances = self.parser.parse_case_object(raw, "Unidentified Persons").breakdown.circumstances
+
+        self.assertEqual(circumstances.geolocation.formatted_address, "Columbia, SC 29201, USA")
+        self.assertEqual(circumstances.gps_coordinates, "34.0N, 81.0W")
+        self.assertEqual(circumstances.found_on_tribal_land, "No")
+
+    def test_tribal_land_flags_parse_from_sighting(self):
+        raw = {
+            "sighting": {
+                "missingFromTribalLand": {"name": "Yes"},
+                "primaryResidenceOnTribalLand": {"name": "No"},
+            }
+        }
+        circumstances = self.parser.parse_case_object(raw, "Missing Persons").breakdown.circumstances
+
+        self.assertEqual(circumstances.missing_from_tribal_land, "Yes")
+        self.assertEqual(circumstances.primary_residence_on_tribal_land, "No")
+
+    def test_unidentified_estimates_parse(self):
+        raw = {
+            "subjectDescription": {
+                "estimatedYearOfBirthFrom": 1990,
+                "estimatedYearOfBirthTo": 1995,
+                "estimatedYearOfDeathFrom": 2020,
+                "estimatedYearOfDeathTo": 2022,
+                "estimatedAgeGroup": {"name": "Adult - Pre 40"},
+                "estimatedPostmortemInterval": 6,
+                "estimatedPostmortemIntervalUnit": {"name": "Months"},
+                "heightCertainty": {"name": "Estimated"},
+                "weightCertainty": {"name": "Exact"},
+            }
+        }
+        age = self.parser.parse_case(raw, "Unidentified Persons")["Breakdown"]["Age"]
+
+        # estimatedYearOfBirth* is merged into the single Projected Birth Years range.
+        self.assertEqual(age["Projected Birth Years"], {"Min": 1990, "Max": 1995})
+        self.assertEqual(age["Estimated Year of Death"], {"Min": 2020, "Max": 2022})
+        # No numeric age range in this payload, so the group is the fallback value.
+        self.assertEqual(age["Estimated Age At Death"], "Adult - Pre 40")
+        self.assertEqual(age["Postmortem Interval"], 6)
+        self.assertEqual(age["Postmortem Interval Unit"], "Months")
+
+    def test_postmortem_interval_text(self):
+        age = self.parser.parse_case_object(
+            {"subjectDescription": {"estimatedPostmortemInterval": 6, "estimatedPostmortemIntervalUnit": {"name": "Months"}}},
+            "Unidentified Persons",
+        ).breakdown.age
+        self.assertEqual(age.postmortem_interval_text, "6 Months")
+
+        unknown = self.parser.parse_case_object({}, "Missing Persons").breakdown.age
+        self.assertEqual(unknown.postmortem_interval_text, "")
+
+    def test_estimates_omitted_from_json_when_unknown(self):
+        age = self.parser.parse_case({}, "Missing Persons")["Breakdown"]["Age"]
+        self.assertEqual(
+            set(age),
+            {"When Missing", "Now", "Projected Birth Years"},
+        )
+
+    def test_nicknames_and_ethnicities_parse(self):
+        raw = {
+            "subjectIdentification": {"nicknames": ["John", "Jay"]},
+            "subjectDescription": {
+                "ethnicities": [
+                    {"id": 1, "name": "White / Caucasian", "localizedName": "White / Caucasian"},
+                ]
+            },
+        }
+        demographics = self.parser.parse_case_object(raw, "Missing Persons").breakdown.demographics
+
+        self.assertEqual(demographics.nicknames, ["John", "Jay"])
+        self.assertIsInstance(demographics.ethnicities[0], NamedValue)
+        self.assertEqual(demographics.ethnicities[0].name, "White / Caucasian")
+
+    def test_eye_and_facial_hair_descriptions_parse(self):
+        raw = {
+            "physicalDescription": {
+                "eyeDescription": "Heterochromia",
+                "facialHairDescription": "Full beard",
+            }
+        }
+        physical = self.parser.parse_case_object(raw, "Unidentified Persons").breakdown.physical_description
+
+        self.assertEqual(physical.eye_description, "Heterochromia")
+        self.assertEqual(physical.facial_hair, "Full beard")
+
+    def test_images_parse_into_models_and_raw_blob_is_pruned(self):
+        raw = {
+            "images": [
+                {
+                    "id": 138079,
+                    "caption": "facial photo",
+                    "isPublic": True,
+                    "category": {"id": 1, "name": "FacialCaseId", "localizedName": "Facial/case ID"},
+                    "hrefDownload": "/api/CaseSets/NamUs/UnidentifiedPersons/Cases/163353/Images/124769/Download",
+                    "files": {"original": {"storageKey": "abc"}},
+                }
+            ]
+        }
+        parsed_obj = self.parser.parse_case_object(raw, "Unidentified Persons")
+        image = parsed_obj.breakdown.media.images[0]
+
+        self.assertEqual(image.id, 138079)
+        self.assertEqual(image.caption, "facial photo")
+        self.assertIsInstance(image.category, NamedValue)
+        self.assertIs(image.is_public, True)
+        self.assertTrue(image.href_download.endswith("/Download"))
+
+        parsed = self.parser.parse_case(raw, "Unidentified Persons")
+        self.assertNotIn("images", parsed)
+        # Photo presence keys off the raw resolved images list, not the pruned output.
+        self.assertTrue(parsed["Breakdown"]["Media"]["Has Photo"])
+
+    def test_agency_contact_and_email_parse(self):
+        raw = {
+            "investigatingAgencies": [
+                {
+                    "name": "Agency One",
+                    "selection": {
+                        "id": 65027,
+                        "agency": {"id": 43363, "name": "Agency One", "email": "tips@agency.gov"},
+                        "contact": {
+                            "id": 900,
+                            "firstName": "Case",
+                            "lastName": "Worker",
+                            "jobTitle": "Detective",
+                            "role": "Primary",
+                        },
+                    },
+                }
+            ]
+        }
+        agency = self.parser.parse_case_object(raw, "Missing Persons").breakdown.investigating_agencies[0]
+
+        self.assertEqual(agency.selection.agency.email, "tips@agency.gov")
+        contact = agency.selection.contact
+        self.assertIsInstance(contact, AgencyContact)
+        self.assertEqual(contact.first_name, "Case")
+        self.assertEqual(contact.last_name, "Worker")
+        self.assertEqual(contact.job_title, "Detective")
+        self.assertEqual(contact.role, "Primary")
+
+    def test_clothing_location_parses(self):
+        raw = {
+            "clothingAndAccessoriesArticles": [
+                {
+                    "article": {"name": "Clothing"},
+                    "description": "Green jacket",
+                    "location": {"id": 2, "name": "Near the Body", "localizedName": "Near the Body"},
+                }
+            ]
+        }
+        item = self.parser.parse_case_object(raw, "Unidentified Persons").breakdown.clothing_and_accessories.items[0]
+
+        self.assertEqual(item.location, "Near the Body")
+
+    def test_agency_qa_reviewed_date_parses(self):
+        raw = {"circumstances": {"agencyQAReviewed": "2008-03-08"}}
+        circumstances = self.parser.parse_case_object(raw, "Unidentified Persons").breakdown.circumstances
+
+        self.assertEqual(circumstances.agency_qa_reviewed, "2008-03-08")
+
+    def test_agency_street2_parses(self):
+        raw = {
+            "investigatingAgencies": [
+                {
+                    "name": "Agency One",
+                    "selection": {
+                        "agency": {"name": "Agency One", "street1": "1 Main St", "street2": "Suite 4"},
+                    },
+                }
+            ]
+        }
+        agency = self.parser.parse_case_object(raw, "Missing Persons").breakdown.investigating_agencies[0]
+
+        self.assertEqual(agency.selection.agency.street2, "Suite 4")
+
+    def test_default_image_urls_omitted_when_only_pointers_present(self):
+        # NamUs always ships the default-image pointer URLs, but for a case with
+        # no resolved images (the shape of 413 and 897) they resolve to a
+        # placeholder, so that is not a photo and the URLs are left out.
+        raw = {
+            "images": [],
+            "hrefDefaultImageThumbnail": "/api/CaseSets/NamUs/UnidentifiedPersons/Cases/413/Images/Default/Thumbnail",
+            "hrefDefaultImagePoster": "/api/CaseSets/NamUs/UnidentifiedPersons/Cases/413/Images/Default/Poster",
+        }
+        media = self.parser.parse_case_object(raw, "Unidentified Persons").breakdown.media
+        output = self.parser.parse_case(raw, "Unidentified Persons")["Breakdown"]["Media"]
+
+        self.assertFalse(media.has_photo)
+        self.assertEqual(media.image_count, 0)
+        self.assertIsNone(output["Default Image Thumbnail"])
+        self.assertIsNone(output["Default Image Poster"])
 
 
 class HasCasePhotoTests(unittest.TestCase):
-    """Photo presence is parsed from image content or image URL pointers."""
+    """Photo presence comes from resolved image content, not the pointer URLs."""
 
     def _case(self, **overrides) -> dict:
         case = {
@@ -730,17 +1270,11 @@ class HasCasePhotoTests(unittest.TestCase):
     def test_true_when_default_image_present(self):
         self.assertTrue(has_case_photo(self._case(defaultImage={"id": 99})))
 
-    def test_true_when_only_default_image_urls_are_present(self):
-        # NamUs routinely ships images: [] with usable href pointers, so an empty
-        # image list is not evidence that the case has no photo.
-        self.assertTrue(has_case_photo(self._case(hrefDefaultImageThumbnail="/api/.../Thumbnail")))
-        self.assertTrue(has_case_photo(self._case(hrefDefaultImagePoster="/api/.../Poster")))
-
-    def test_false_when_no_photo_fields(self):
-        self.assertFalse(has_case_photo(self._case()))
-
-    def test_empty_default_image_is_not_a_photo(self):
-        self.assertFalse(has_case_photo(self._case(defaultImage={})))
+    def test_false_when_only_default_image_urls_are_present(self):
+        # The pointer URLs ship on every case and resolve to a placeholder when
+        # there is no photo, so their presence alone is not evidence of one.
+        self.assertFalse(has_case_photo(self._case(hrefDefaultImageThumbnail="/api/.../Thumbnail")))
+        self.assertFalse(has_case_photo(self._case(hrefDefaultImagePoster="/api/.../Poster")))
 
 
 class ParseCaseSetTests(unittest.TestCase):

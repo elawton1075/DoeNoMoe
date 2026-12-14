@@ -35,15 +35,31 @@ BREAKDOWN_KEYS = {
     "Clothing and Accessories",
     "Physical Features",
     "Circumstances",
+    "Recovery Details",
     "Investigating Agencies",
     "Media",
-    "Vehicles Count",
+    "Vehicles",
     "Top Level Keys",
 }
 
 
 def _fixture(name: str) -> dict:
     return json.loads((FIXTURE_DIR / name).read_text(encoding="utf-8"))
+
+
+def _curated_fixture_paths() -> list:
+    """Fixtures whose payload carries the hand-added "Case Set" key.
+
+    The generic structure tests below read ``raw["Case Set"]`` to know which
+    case set to parse. The curated fixtures were saved with that key; the
+    ``live_*.json`` files are verbatim NamUs API responses, which do not include
+    it, so they are validated by their own suite instead.
+    """
+    return sorted(
+        path
+        for path in FIXTURE_DIR.glob("*.json")
+        if not path.name.startswith("live_")
+    )
 
 
 def _run_main(module, fetch_name: str, raw_case: dict, extra_args: list) -> dict:
@@ -148,7 +164,13 @@ def matches(module, case: dict, flt: dict | None = None) -> bool:
 
 
 class CaseAgeToDictTests(unittest.TestCase):
-    def test_unidentified_only_range_is_omitted_when_unknown(self):
+    """Which Age keys CaseAge emits, and which it leaves out.
+
+    The per-field values are pinned by the parser tests; what is checked here is
+    the shape rules that only hold on the serializer itself.
+    """
+
+    def test_only_known_keys_are_emitted(self):
         age = CaseAge(
             when_missing=ValueRange(12, 13),
             now=ValueRange(16, 17),
@@ -162,15 +184,42 @@ class CaseAgeToDictTests(unittest.TestCase):
                 "Projected Birth Years": {"Min": None, "Max": None},
             },
         )
+        # Unknown Unidentified-only estimates stay out of the output entirely,
+        # rather than appearing as empty ranges.
+        self.assertEqual(
+            set(age.to_dict()),
+            {"When Missing", "Now", "Projected Birth Years"},
+        )
 
-    def test_projected_age_at_death_appears_when_known(self):
+    def test_numeric_range_beats_the_group_label(self):
         age = CaseAge(
             when_missing=ValueRange(),
             now=ValueRange(),
-            projected_birth_years=ValueRange(1988, 1999),
-            projected_age_at_death=ValueRange(25, 35),
+            projected_birth_years=ValueRange(),
+            estimated_age_at_death=ValueRange(25, 35),
+            estimated_age_group="Adult - Pre 40",
         )
-        self.assertEqual(age.to_dict()["Projected Age At Death"], {"Min": 25, "Max": 35})
+        output = age.to_dict()
+        # The numeric range wins and the group is never emitted as its own key.
+        self.assertEqual(output["Estimated Age At Death"], {"Min": 25, "Max": 35})
+        self.assertNotIn("Estimated Age Group", output)
+
+    def test_estimates_appear_when_known(self):
+        age = CaseAge(
+            when_missing=ValueRange(),
+            now=ValueRange(),
+            projected_birth_years=ValueRange(),
+            estimated_year_of_death=ValueRange(2020, 2022),
+            estimated_age_group="Adult - Pre 40",
+            postmortem_interval=6,
+            postmortem_interval_unit="Months",
+        )
+        output = age.to_dict()
+        self.assertEqual(output["Estimated Year of Death"], {"Min": 2020, "Max": 2022})
+        # No numeric range set, so the group is the fallback for Estimated Age At Death.
+        self.assertEqual(output["Estimated Age At Death"], "Adult - Pre 40")
+        self.assertEqual(output["Postmortem Interval"], 6)
+        self.assertEqual(output["Postmortem Interval Unit"], "Months")
 
 
 class TypedObjectSerializationTests(unittest.TestCase):
@@ -187,7 +236,7 @@ class TypedObjectSerializationTests(unittest.TestCase):
         self.assertEqual(set(parsed_dict["Breakdown"].keys()), set(expected_breakdown.keys()))
 
     def test_typed_object_matches_serialized_breakdown_for_every_fixture(self):
-        for path in sorted(FIXTURE_DIR.glob("*.json")):
+        for path in _curated_fixture_paths():
             with self.subTest(fixture=path.name):
                 raw = json.loads(path.read_text(encoding="utf-8"))
                 case_set = raw["Case Set"]
@@ -202,7 +251,7 @@ class ParsedOutputStructureTests(unittest.TestCase):
 
     def setUp(self):
         self.parser = CaseParser()
-        self.fixture_paths = sorted(FIXTURE_DIR.glob("*.json"))
+        self.fixture_paths = _curated_fixture_paths()
 
     def test_every_fixture_parses_with_expected_structure(self):
         """Generic invariants that must hold for any fixture added to the folder."""
@@ -273,11 +322,37 @@ class ParsedOutputStructureTests(unittest.TestCase):
                 self.assertEqual(len(breakdown["Investigating Agencies"]), len(raw.get("investigatingAgencies") or []))
                 self.assertEqual(breakdown["Media"]["Image Count"], len(raw.get("images") or []))
                 self.assertEqual(breakdown["Media"]["Document Count"], len(raw.get("documents") or []))
-                self.assertEqual(breakdown["Vehicles Count"], len(raw.get("vehicles") or []))
+                # Default-image URLs are included only when the case has a real
+                # photo (non-empty images or a populated defaultImage); otherwise
+                # they are omitted because the pointers resolve to a placeholder.
+                has_real_photo = bool(raw.get("images")) or bool(raw.get("defaultImage"))
+                if has_real_photo:
+                    self.assertEqual(
+                        breakdown["Media"]["Default Image Thumbnail"],
+                        raw.get("hrefDefaultImageThumbnail"),
+                    )
+                    self.assertEqual(
+                        breakdown["Media"]["Default Image Poster"],
+                        raw.get("hrefDefaultImagePoster"),
+                    )
+                else:
+                    self.assertIsNone(breakdown["Media"]["Default Image Thumbnail"])
+                    self.assertIsNone(breakdown["Media"]["Default Image Poster"])
+                self.assertEqual(
+                    len(breakdown["Media"]["Images"]), len(raw.get("images") or [])
+                )
+                self.assertEqual(breakdown["Vehicles"]["Count"], len(raw.get("vehicles") or []))
+                self.assertEqual(
+                    len(breakdown["Vehicles"]["Items"]), len(raw.get("vehicles") or [])
+                )
                 self.assertEqual(breakdown["Top Level Keys"], sorted(raw.keys()))
 
-                # Identifiers always carry through id, link, and case set.
-                self.assertEqual(breakdown["Identifiers"]["ID"], raw["id"])
+                # Identifiers always carry through link and case set. The
+                # standalone ID and NamUs Number were removed as duplicates;
+                # the raw top-level id is preserved untouched.
+                self.assertNotIn("ID", breakdown["Identifiers"])
+                self.assertNotIn("NamUs Number", breakdown["Identifiers"])
+                self.assertEqual(parsed["id"], raw["id"])
                 self.assertEqual(breakdown["Identifiers"]["Case Link"], raw["Case Link"])
                 self.assertEqual(breakdown["Identifiers"]["Case Set"], case_set)
 
@@ -329,10 +404,12 @@ class FormatCaseTextTests(unittest.TestCase):
             "  Case Resolved: No",
             "Demographics:",
             "  Sex: Male",
-            "Age: None",
+            "Age:",
+            "  Estimated Age At Death: Adult - Pre 40",
             "  Height Min Inches: 70",
             "  Eye Color: Brown",
             "  Hair Color: Black",
+            "  Height Certainty: Estimated",
             "Physical Features: None",
             "Circumstances:",
             "  Status: Unidentified Deceased",
@@ -340,8 +417,14 @@ class FormatCaseTextTests(unittest.TestCase):
             "  City: Columbia",
             "  County: Richland",
             "  State: SC",
+            "  Found on Tribal Land: No",
+            "    Formatted Address: Columbia, SC 29201, USA",
+            "Recovery Details:",
+            "  Condition of Remains: Not recognizable - Decomposing/putrefaction",
+            "  All Parts Recovered: Yes",
             "Clothing and Accessories:",
             "    Category: Accessories",
+            "    Location: On the Body",
             "    Description: Reddish-brown pullover short sleeved shirt Blue work pants "
             "Black socks w/white ring around tops. Black belt.",
             "Investigating Agencies:",
@@ -351,6 +434,7 @@ class FormatCaseTextTests(unittest.TestCase):
             "    Name: South Carolina Law Enforcement Division",
             "Media:",
             "  Has Photo: Yes",
+            "  Default Image Thumbnail: /api/CaseSets/NamUs/UnidentifiedPersons/Cases/163353/Images/Default/Thumbnail",
             "  Image Count: 3",
             "Vehicles:",
             "  Count: 0",
@@ -392,8 +476,12 @@ class FormatCaseTextTests(unittest.TestCase):
             "  Date Last Contact: 2026-10-03",
             "  City: Yulee",
             "  County: Nassau",
+            "  Missing from Tribal Land: No",
+            "    Formatted Address: Yulee, FL, USA",
+            "Recovery Details: None",
             "    Name: Nassau County Sheriff's Office",
-            "  Has Photo: Yes",
+            # 163404 has no resolved images, so Has Photo is now correctly No.
+            "  Has Photo: No",
         ):
             self.assertIn(expected, lines)
         self.assertFalse(any(line.startswith("  Date of Birth") for line in lines))
@@ -406,7 +494,7 @@ class FormatCaseTextTests(unittest.TestCase):
 
         # Found 2024-10-10, estimated age 25 to 35.
         self.assertIn("  Projected Birth Years: 1988-1999", text)
-        self.assertIn("  Projected Age At Death: 25-35", text)
+        self.assertIn("  Estimated Age At Death: 25-35", text)
         self.assertNotIn("Age: None", text)
         self.assertFalse(any(line.strip().startswith(("Age When Missing", "Age Now")) for line in text))
 
@@ -440,57 +528,63 @@ class FormatCaseTextTests(unittest.TestCase):
         self.assertEqual(text[0], "Missing Persons: Unknown")
 
 
-class MissingFullExportParsedTests(unittest.TestCase):
-    def setUp(self):
-        self.raw = {k: v for k, v in _fixture("missing_full_case_response.json").items() if k != "Case Set"}
+class FullExportParsedTests(unittest.TestCase):
+    """Both full-export CLIs: raw by default, --parsed adds a Breakdown.
+
+    The two CLIs share this contract, so each rule is checked for both rather
+    than restated once per module.
+    """
+
+    # module, fetch function to stub, fixture, a raw key the parsed output drops,
+    # and a Breakdown field that proves the parse ran.
+    EXPORTS = [
+        {
+            "name": "MissingFullExport",
+            "module": missing_export,
+            "fetch": "fetch_missing_details",
+            "fixture": "missing_full_case_response.json",
+            "case_set": "Missing Persons",
+            "raw_key": "subjectIdentification",
+            "breakdown_field": ("Demographics", "Name"),
+            "breakdown_value": "IRIE SAWYER HEINES",
+        },
+        {
+            "name": "UnidentifiedFullExport",
+            "module": unidentified_export,
+            "fetch": "fetch_unidentified_details",
+            "fixture": "unidentified_full_case_response_alt.json",
+            "case_set": "Unidentified Persons",
+            "raw_key": "investigatingAgencies",
+            "breakdown_field": ("Circumstances", "City"),
+            "breakdown_value": "Columbia",
+        },
+    ]
 
     def test_default_output_is_raw_payload(self):
-        written = _run_main(missing_export, "fetch_missing_details", self.raw, [])
+        for export in self.EXPORTS:
+            with self.subTest(export=export["name"]):
+                raw = {k: v for k, v in _fixture(export["fixture"]).items() if k != "Case Set"}
+                written = _run_main(export["module"], export["fetch"], raw, [])
 
-        case = written["cases"][0]
-        self.assertIn("subjectIdentification", case)
-        self.assertNotIn("Breakdown", case)
-
-    def test_parsed_output_has_breakdown_and_prunes_raw_blobs(self):
-        written = _run_main(missing_export, "fetch_missing_details", self.raw, ["--parsed"])
-
-        case = written["cases"][0]
-        self.assertEqual(case["Case Set"], "Missing Persons")
-        self.assertEqual(case["Breakdown"]["Demographics"]["Name"], "IRIE SAWYER HEINES")
-        self.assertEqual(case["Eye Color"], "Blue")
-        self.assertNotIn("subjectIdentification", case)
-        # Search metadata from the export is preserved.
-        self.assertEqual(written["search_count"], 1)
-        self.assertEqual(written["returned"], 1)
-
-
-class UnidentifiedFullExportParsedTests(unittest.TestCase):
-    def setUp(self):
-        self.raw = {
-            k: v
-            for k, v in _fixture("unidentified_full_case_response_alt.json").items()
-            if k != "Case Set"
-        }
-
-    def test_default_output_is_raw_payload(self):
-        written = _run_main(unidentified_export, "fetch_unidentified_details", self.raw, [])
-
-        case = written["cases"][0]
-        self.assertIn("investigatingAgencies", case)
-        self.assertNotIn("Breakdown", case)
+                case = written["cases"][0]
+                self.assertIn(export["raw_key"], case)
+                self.assertNotIn("Breakdown", case)
 
     def test_parsed_output_has_breakdown_and_prunes_raw_blobs(self):
-        written = _run_main(unidentified_export, "fetch_unidentified_details", self.raw, ["--parsed"])
+        for export in self.EXPORTS:
+            with self.subTest(export=export["name"]):
+                raw = {k: v for k, v in _fixture(export["fixture"]).items() if k != "Case Set"}
+                written = _run_main(export["module"], export["fetch"], raw, ["--parsed"])
 
-        case = written["cases"][0]
-        self.assertEqual(case["Case Set"], "Unidentified Persons")
-        self.assertEqual(case["Breakdown"]["Circumstances"]["City"], "Columbia")
-        self.assertEqual(
-            case["Investigating Agency Summary"],
-            "Richland County Coroner's Office, South Carolina Law Enforcement Division",
-        )
-        self.assertNotIn("investigatingAgencies", case)
-        self.assertEqual(written["returned"], 1)
+                case = written["cases"][0]
+                self.assertEqual(case["Case Set"], export["case_set"])
+                section, field = export["breakdown_field"]
+                self.assertEqual(case["Breakdown"][section][field], export["breakdown_value"])
+                # The raw blob the breakdown replaced is gone.
+                self.assertNotIn(export["raw_key"], case)
+                # Search metadata from the export is preserved.
+                self.assertEqual(written["search_count"], 1)
+                self.assertEqual(written["returned"], 1)
 
 
 class NormalizedMissingPersonTests(unittest.TestCase):
@@ -580,29 +674,26 @@ class NormalizedUnclaimedPersonTests(unittest.TestCase):
 
 
 class ServerPayloadMappingTests(unittest.TestCase):
-    """Only the keys the Search endpoint accepts may leave the process."""
+    """Only the keys the Search endpoint accepts may leave the process.
+
+    Each case-set module builds its own params, so the contract is checked for
+    all three: no unexpected top-level key, and the narrow projection only.
+    """
 
     ALLOWED_KEYS = {"take", "skip", "projections", "predicates", "orderBy"}
 
-    def test_missing_person_payload(self):
-        payload = mp.server_payload(mp.build_search_params(state="CA", age_min=18, sex="Male", take=25))
-        self.assertEqual(set(payload.keys()), self.ALLOWED_KEYS)
-        self.assertEqual(payload["projections"], ["namus2Number"])
-        self.assertEqual(payload["take"], 25)
-
-    def test_unidentified_person_payload(self):
-        payload = up.server_payload(up.build_search_params(state="CA", age_min=18, sex="Male", take=25, status="X"))
-        self.assertEqual(set(payload.keys()), self.ALLOWED_KEYS)
-        self.assertEqual(payload["projections"], ["namus2Number"])
-        self.assertEqual(payload["take"], 25)
-
-    def test_unclaimed_person_payload(self):
-        payload = ucp.server_payload(
-            ucp.build_search_params(state="CA", sex="Male", year_of_birth_min=1950, take=25)
-        )
-        self.assertEqual(set(payload.keys()), self.ALLOWED_KEYS)
-        self.assertEqual(payload["projections"], ["namus2Number"])
-        self.assertEqual(payload["take"], 25)
+    def test_every_case_set_sends_only_allowed_keys(self):
+        builders = [
+            ("MissingPerson", mp, dict(state="CA", age_min=18, sex="Male", take=25)),
+            ("UnidentifiedPerson", up, dict(state="CA", age_min=18, sex="Male", take=25, status="X")),
+            ("UnclaimedPerson", ucp, dict(state="CA", sex="Male", year_of_birth_min=1950, take=25)),
+        ]
+        for name, module, params in builders:
+            with self.subTest(case_set=name):
+                payload = module.server_payload(module.build_search_params(**params))
+                self.assertEqual(set(payload.keys()), self.ALLOWED_KEYS)
+                self.assertEqual(payload["projections"], ["namus2Number"])
+                self.assertEqual(payload["take"], 25)
 
 
 class MissingPersonFilterTests(unittest.TestCase):

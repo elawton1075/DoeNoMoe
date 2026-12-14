@@ -1,0 +1,327 @@
+{
+  "caseContributors": [],
+  "caseIdentification": {
+    "caseNumber": "01-0566",
+    "id": 43579
+  },
+  "caseIsResolved": false,
+  "caseOwner": {
+    "id": 527,
+    "investigatingAgencyIdentityId": 13671
+  },
+  "circumstances": {
+    "address": {
+      "city": "San Onofre",
+      "county": {
+        "displayName": "San Diego",
+        "id": 283,
+        "name": "San Diego County"
+      },
+      "countyId": 0,
+      "state": {
+        "displayName": "CA",
+        "id": 3,
+        "name": "California"
+      },
+      "stateId": 0,
+      "zipCode": "92672"
+    },
+    "circumstancesOfRecovery": "The decedent was found on the beach along the Pacific Ocean.  The cause of death was drowning, the circumstances surrounding the decedent's discovery are unknown.  The decedent's race is undetermined-he appears to be Caucasian or of Middle-Eastern descent.",
+    "dateFound": "2001-03-18",
+    "id": 1911,
+    "publicGeolocation": {
+      "coordinates": {
+        "lat": 33.4273521,
+        "lon": -117.6126004
+      },
+      "formattedAddress": "San Clemente, CA, USA"
+    },
+    "status": {
+      "id": 1,
+      "localizedName": "Unidentified Deceased",
+      "name": "Unidentified Deceased"
+    }
+  },
+  "clothingAndAccessoriesArticles": [
+    {
+      "article": {
+        "id": 2,
+        "localizedName": "Clothing",
+        "name": "Clothing",
+        "ordinal": 2
+      },
+      "description": "Long-sleeved green, red, white, teal, and purple striped button down dress shirt; thermal underwear shirt; striped dress-type slacks with a belt; white Hanes brief underpants size 32",
+      "id": 801,
+      "identityId": 683,
+      "location": {
+        "id": 1,
+        "localizedName": "On the Body",
+        "name": "On the Body"
+      }
+    },
+    {
+      "article": {
+        "id": 2,
+        "localizedName": "Clothing",
+        "name": "Clothing",
+        "ordinal": 2
+      },
+      "description": "No additional clothing recovered.",
+      "id": 12521,
+      "identityId": 8405,
+      "location": {
+        "id": 2,
+        "localizedName": "Near the Body",
+        "name": "Near the Body"
+      }
+    },
+    {
+      "article": {
+        "id": 3,
+        "localizedName": "Eyewear",
+        "name": "Eyewear",
+        "ordinal": 3
+      },
+      "description": "None recovered.",
+      "id": 13494,
+      "identityId": 11090,
+      "location": {
+        "id": 1,
+        "localizedName": "On the Body",
+        "name": "On the Body"
+      }
+    },
+    {
+      "article": {
+        "id": 4,
+        "localizedName": "Footwear",
+        "name": "Footwear",
+        "ordinal": 4
+      },
+      "description": "One left black athletic shoe; one white sock with blue stripe",
+      "id": 17091,
+      "identityId": 12471,
+      "location": {
+        "id": 1,
+        "localizedName": "On the Body",
+        "name": "On the Body"
+      }
+    },
+    {
+      "article": {
+        "id": 5,
+        "localizedName": "Jewelry",
+        "name": "Jewelry",
+        "ordinal": 5
+      },
+      "description": "None recovered.",
+      "id": 21379,
+      "identityId": 18141,
+      "location": {
+        "id": 1,
+        "localizedName": "On the Body",
+        "name": "On the Body"
+      }
+    }
+  ],
+  "createdDateTime": "2007-06-30T00:00:00",
+  "defaultImage": {
+    "defaultImageIdentityId": 2895,
+    "id": 500
+  },
+  "detailsOfRecovery": {
+    "allPartsRecovered": true,
+    "conditionOfRemains": {
+      "id": 1,
+      "localizedName": "Recognizable face",
+      "name": "Recognizable face"
+    },
+    "id": 1396
+  },
+  "documents": [],
+  "grantPermissionToPublish": true,
+  "hrefDefaultImagePoster": "/api/CaseSets/NamUs/UnidentifiedPersons/Cases/329/Images/Default/Poster",
+  "hrefDefaultImageThumbnail": "/api/CaseSets/NamUs/UnidentifiedPersons/Cases/329/Images/Default/Thumbnail",
+  "hrefGetRsaInformation": "/api/CaseSets/NamUs/Users/Rsa/California",
+  "id": 329,
+  "idFormatted": "UP329",
+  "images": [
+    {
+      "caption": "Photo copyright- PJ Puterbaugh",
+      "category": {
+        "canBeDefault": true,
+        "canBePublic": true,
+        "id": 1,
+        "localizedName": "Facial/case ID",
+        "name": "FacialCaseId",
+        "ordinal": 10
+      },
+      "createdDateTime": "2009-10-18T11:50:39",
+      "files": {
+        "original": {
+          "height": 318,
+          "href": "/api/CaseSets/NamUs/UnidentifiedPersons/Cases/329/Images/2895/Original",
+          "mimeType": "image/jpg",
+          "storageKey": "5ddd6bfe0d23432cbc9d622b9d404022",
+          "width": 210
+        },
+        "thumbnail": {
+          "height": 120,
+          "href": "/api/CaseSets/NamUs/UnidentifiedPersons/Cases/329/Images/2895/Thumbnail",
+          "mimeType": "image/jpg",
+          "storageKey": "ec2a32675f1b49688aade1ac8cf73b28",
+          "width": 79
+        }
+      },
+      "hrefDownload": "/api/CaseSets/NamUs/UnidentifiedPersons/Cases/329/Images/2895/Download",
+      "id": 3272,
+      "identityId": 2895,
+      "isPublic": true
+    }
+  ],
+  "investigatingAgencies": [
+    {
+      "caseNumber": "01-0566",
+      "city": "San Diego",
+      "county": {
+        "id": 283,
+        "localizedName": "San Diego",
+        "name": "San Diego County"
+      },
+      "countyDisplayName": "San Diego",
+      "id": 13671,
+      "isCaseOwner": false,
+      "name": "San Diego County Medical Examiner's Office",
+      "selection": {
+        "agency": {
+          "agencyType": {
+            "id": 2,
+            "localizedName": "Medical Examiner",
+            "name": "Medical Examiner"
+          },
+          "approved": true,
+          "city": "San Diego",
+          "county": {
+            "id": 283,
+            "localizedName": "San Diego",
+            "name": "San Diego County"
+          },
+          "email": "MxInvestigations@sdcounty.ca.gov",
+          "id": 44055,
+          "jurisdiction": {
+            "id": 3,
+            "localizedName": "County",
+            "name": "County"
+          },
+          "name": "San Diego County Medical Examiner's Office",
+          "phone": "8586942895",
+          "state": {
+            "id": 3,
+            "localizedName": "CA",
+            "name": "California"
+          },
+          "street1": "5570 Overland Avenue, Ste. 101",
+          "websiteUrl": "https://www.sandiegocounty.gov/content/sdc/me.html",
+          "zipCode": "92123"
+        },
+        "contact": {
+          "firstName": "Kathy",
+          "id": 60095,
+          "isPublicEmail": false,
+          "isPublicPhone1": false,
+          "isPublicPhone2": false,
+          "jobTitle": "Medical Examiner Investigator",
+          "lastName": "On",
+          "role": "Medicolegal Death Investigator",
+          "roleId": 3
+        },
+        "id": 43365
+      },
+      "state": {
+        "id": 3,
+        "localizedName": "CA",
+        "name": "California"
+      },
+      "stateDisplayName": "CA"
+    }
+  ],
+  "modifiedDateTime": "2022-09-16T18:13:51.357",
+  "notes": [],
+  "permissionToPublish": false,
+  "physicalDescription": {
+    "eyeDescription": "Brown",
+    "facialHairDescription": "Stubble in the beard and moustache distribution",
+    "hairColor": {
+      "id": 5,
+      "localizedName": "Gray or Partially Gray",
+      "name": "Gray or Partially Gray"
+    },
+    "headHairDescription": "Black and gray with frontal balding",
+    "id": 882,
+    "leftEyeColor": {
+      "id": 3,
+      "localizedName": "Brown",
+      "name": "Brown"
+    },
+    "rightEyeColor": {
+      "id": 3,
+      "localizedName": "Brown",
+      "name": "Brown"
+    }
+  },
+  "physicalFeatureDescriptions": [],
+  "publicationStatus": {
+    "id": 1,
+    "localizedName": "Published",
+    "name": "Published"
+  },
+  "subjectDescription": {
+    "estimatedAgeFrom": 40,
+    "estimatedAgeGroup": {
+      "id": 7,
+      "localizedName": "Adult",
+      "name": "Adult"
+    },
+    "estimatedAgeTo": 55,
+    "estimatedPostmortemInterval": 1,
+    "estimatedPostmortemIntervalUnit": {
+      "id": 3,
+      "localizedName": "Days",
+      "name": "Days"
+    },
+    "estimatedYearOfBirthFrom": 1946,
+    "estimatedYearOfBirthTo": 1961,
+    "estimatedYearOfDeathFrom": 2001,
+    "ethnicities": [
+      {
+        "id": 8,
+        "localizedName": "Uncertain",
+        "name": "Uncertain"
+      }
+    ],
+    "heightCertainty": {
+      "id": 2,
+      "localizedName": "Estimated",
+      "name": "Estimated"
+    },
+    "heightFrom": 68,
+    "id": 2631,
+    "primaryEthnicity": {
+      "id": 0,
+      "localizedName": "Uncertain",
+      "name": "Uncertain"
+    },
+    "sex": {
+      "id": 1,
+      "localizedName": "Male",
+      "name": "Male"
+    },
+    "weightCertainty": {
+      "id": 2,
+      "localizedName": "Estimated",
+      "name": "Estimated"
+    },
+    "weightFrom": 136
+  },
+  "viewPermission": "public"
+}

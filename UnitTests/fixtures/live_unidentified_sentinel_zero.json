@@ -1,0 +1,280 @@
+{
+  "caseContributors": [],
+  "caseIdentification": {
+    "caseNumber": "88-00698",
+    "id": 51919
+  },
+  "caseIsResolved": false,
+  "caseOwner": {
+    "id": 24773,
+    "investigatingAgencyIdentityId": 40918
+  },
+  "circumstances": {
+    "address": {
+      "city": "Tampa",
+      "county": {
+        "displayName": "Hillsborough",
+        "id": 408,
+        "name": "Hillsborough County"
+      },
+      "countyId": 0,
+      "state": {
+        "displayName": "FL",
+        "id": 52,
+        "name": "Florida"
+      },
+      "stateId": 0,
+      "zipCode": "33606"
+    },
+    "circumstancesOfRecovery": "AKA \"Lloyd\";  known street person.\n\npending exhumation for specimens (x-rays/DNA/NCIC)",
+    "dateFound": "1988-08-27",
+    "id": 1695,
+    "publicGeolocation": {
+      "coordinates": {
+        "lat": 27.926156,
+        "lon": -82.4563199
+      },
+      "formattedAddress": "Tampa, FL 33606, USA"
+    },
+    "status": {
+      "id": 1,
+      "localizedName": "Unidentified Deceased",
+      "name": "Unidentified Deceased"
+    }
+  },
+  "clothingAndAccessoriesArticles": [],
+  "createdDateTime": "2007-06-30T00:00:00",
+  "defaultImage": {
+    "defaultImageIdentityId": 2548,
+    "id": 422
+  },
+  "detailsOfRecovery": {
+    "allPartsRecovered": true,
+    "conditionOfRemains": {
+      "id": 1,
+      "localizedName": "Recognizable face",
+      "name": "Recognizable face"
+    },
+    "id": 53560
+  },
+  "documents": [],
+  "grantPermissionToPublish": true,
+  "hrefDefaultImagePoster": "/api/CaseSets/NamUs/UnidentifiedPersons/Cases/196/Images/Default/Poster",
+  "hrefDefaultImageThumbnail": "/api/CaseSets/NamUs/UnidentifiedPersons/Cases/196/Images/Default/Thumbnail",
+  "hrefGetRsaInformation": "/api/CaseSets/NamUs/Users/Rsa/Florida",
+  "id": 196,
+  "idFormatted": "UP196",
+  "images": [
+    {
+      "category": {
+        "canBeDefault": true,
+        "canBePublic": true,
+        "id": 1,
+        "localizedName": "Facial/case ID",
+        "name": "FacialCaseId",
+        "ordinal": 10
+      },
+      "createdDateTime": "2011-08-04T14:05:35",
+      "files": {
+        "original": {
+          "height": 1433,
+          "href": "/api/CaseSets/NamUs/UnidentifiedPersons/Cases/196/Images/2548/Original",
+          "mimeType": "image/jpg",
+          "storageKey": "b72b70e4a29f444da2d06adfa1f4f19e",
+          "width": 1082
+        },
+        "thumbnail": {
+          "height": 120,
+          "href": "/api/CaseSets/NamUs/UnidentifiedPersons/Cases/196/Images/2548/Thumbnail",
+          "mimeType": "image/jpg",
+          "storageKey": "00fa5cce59914fb4b2e8601d075aa69a",
+          "width": 91
+        }
+      },
+      "hrefDownload": "/api/CaseSets/NamUs/UnidentifiedPersons/Cases/196/Images/2548/Download",
+      "id": 2908,
+      "identityId": 2548,
+      "isPublic": true
+    }
+  ],
+  "investigatingAgencies": [
+    {
+      "caseNumber": "88-077459",
+      "city": "Tampa",
+      "county": {
+        "id": 408,
+        "localizedName": "Hillsborough",
+        "name": "Hillsborough County"
+      },
+      "countyDisplayName": "Hillsborough",
+      "id": 1200,
+      "isCaseOwner": false,
+      "name": "Tampa Police Department",
+      "selection": {
+        "agency": {
+          "agencyType": {
+            "id": 1,
+            "localizedName": "Law Enforcement",
+            "name": "Law Enforcement"
+          },
+          "approved": true,
+          "city": "Tampa",
+          "county": {
+            "id": 408,
+            "localizedName": "Hillsborough",
+            "name": "Hillsborough County"
+          },
+          "email": "TPD.PickUpDesk@tampagov.net",
+          "id": 43711,
+          "jurisdiction": {
+            "id": 4,
+            "localizedName": "Local",
+            "name": "Local"
+          },
+          "name": "Tampa Police Department",
+          "phone": "8132763200",
+          "state": {
+            "id": 52,
+            "localizedName": "FL",
+            "name": "Florida"
+          },
+          "street1": "411 North Franklin Street",
+          "websiteUrl": "https://www.tampagov.net/police",
+          "zipCode": "33602"
+        },
+        "id": 44539
+      },
+      "state": {
+        "id": 52,
+        "localizedName": "FL",
+        "name": "Florida"
+      },
+      "stateDisplayName": "FL"
+    },
+    {
+      "caseNumber": "88-00698",
+      "city": "Tampa",
+      "county": {
+        "id": 408,
+        "localizedName": "Hillsborough",
+        "name": "Hillsborough County"
+      },
+      "countyDisplayName": "Hillsborough",
+      "id": 40918,
+      "isCaseOwner": false,
+      "name": "Hillsborough Medical  Examiners Office",
+      "selection": {
+        "agency": {
+          "agencyType": {
+            "id": 2,
+            "localizedName": "Medical Examiner",
+            "name": "Medical Examiner"
+          },
+          "approved": true,
+          "city": "Tampa",
+          "county": {
+            "id": 408,
+            "localizedName": "Hillsborough",
+            "name": "Hillsborough County"
+          },
+          "email": "MEOperations@hcflgov.net",
+          "id": 5769,
+          "jurisdiction": {
+            "id": 3,
+            "localizedName": "County",
+            "name": "County"
+          },
+          "name": "Hillsborough Medical  Examiners Office",
+          "phone": "8139144500",
+          "state": {
+            "id": 52,
+            "localizedName": "FL",
+            "name": "Florida"
+          },
+          "street1": "11025 North 46th Street",
+          "websiteUrl": "https://www.hillsboroughcounty.org/government/departments/medical-examiner",
+          "zipCode": "33617"
+        },
+        "contact": {
+          "firstName": "Amanda",
+          "id": 12654,
+          "isPublicEmail": false,
+          "isPublicPhone1": false,
+          "isPublicPhone2": false,
+          "jobTitle": "Manager of Investigations",
+          "lastName": "Whidden",
+          "role": "Medicolegal Death Investigator",
+          "roleId": 3
+        },
+        "id": 44538
+      },
+      "state": {
+        "id": 52,
+        "localizedName": "FL",
+        "name": "Florida"
+      },
+      "stateDisplayName": "FL"
+    }
+  ],
+  "modifiedDateTime": "2025-09-11T20:37:57.95",
+  "notes": [
+    {
+      "description": "Decedent is a known street person by the name of \"Lloyd\" according to MEO Case #698-88",
+      "id": 13758,
+      "identityId": 11430,
+      "isPublic": true,
+      "noteType": "Circumstances"
+    }
+  ],
+  "permissionToPublish": false,
+  "physicalFeatureDescriptions": [],
+  "publicationStatus": {
+    "id": 1,
+    "localizedName": "Published",
+    "name": "Published"
+  },
+  "subjectDescription": {
+    "estimatedAgeFrom": 50,
+    "estimatedAgeGroup": {
+      "id": 13,
+      "localizedName": "Adult - Pre 70",
+      "name": "Adult - Pre 70"
+    },
+    "estimatedAgeTo": 70,
+    "estimatedYearOfBirthFrom": 1918,
+    "estimatedYearOfBirthTo": 1938,
+    "estimatedYearOfDeathFrom": 0,
+    "estimatedYearOfDeathTo": 1988,
+    "ethnicities": [
+      {
+        "id": 1,
+        "localizedName": "White / Caucasian",
+        "name": "White / Caucasian"
+      }
+    ],
+    "heightCertainty": {
+      "id": 3,
+      "localizedName": "Measured",
+      "name": "Measured"
+    },
+    "heightFrom": 72,
+    "id": 2357,
+    "primaryEthnicity": {
+      "id": 0,
+      "localizedName": "White / Caucasian",
+      "name": "White / Caucasian"
+    },
+    "sex": {
+      "id": 1,
+      "localizedName": "Male",
+      "name": "Male"
+    },
+    "weightCertainty": {
+      "id": 3,
+      "localizedName": "Measured",
+      "name": "Measured"
+    },
+    "weightFrom": 136
+  },
+  "viewPermission": "public"
+}

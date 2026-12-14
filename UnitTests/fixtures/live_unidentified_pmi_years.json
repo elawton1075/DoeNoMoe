@@ -1,0 +1,401 @@
+{
+  "caseContributors": [
+    {
+      "agency": {
+        "approved": true,
+        "city": "Las Vegas",
+        "county": {
+          "id": 1811,
+          "localizedName": "Clark",
+          "name": "Clark County"
+        },
+        "id": 45346,
+        "name": "Clark County Office of the Coroner/ Medical Examiner",
+        "phone": "7024553210",
+        "state": {
+          "id": 18,
+          "localizedName": "NV",
+          "name": "Nevada"
+        },
+        "street1": "1704 Pinto Lane",
+        "websiteUrl": "http://www.clarkcountynv.gov/coroner/Pages/default.aspx",
+        "zipCode": "89106"
+      },
+      "id": 10678,
+      "identityId": 2801,
+      "isPublic": true,
+      "user": {
+        "firstName": "Ashley",
+        "id": 660,
+        "isPublicEmail": false,
+        "isPublicPhone1": false,
+        "isPublicPhone2": false,
+        "jobTitle": "Forensic Medical Transcriptionist",
+        "lastName": "Grygor",
+        "role": "LE/ME/Coroner Support",
+        "roleId": 16
+      }
+    }
+  ],
+  "caseIdentification": {
+    "caseNumber": "00-06774",
+    "id": 1155
+  },
+  "caseIsResolved": false,
+  "circumstances": {
+    "address": {
+      "city": "Las Vegas",
+      "county": {
+        "displayName": "Clark",
+        "id": 1811,
+        "name": "Clark County"
+      },
+      "countyId": 0,
+      "state": {
+        "displayName": "NV",
+        "id": 18,
+        "name": "Nevada"
+      },
+      "stateId": 0,
+      "zipCode": "89115"
+    },
+    "circumstancesOfRecovery": "A survey crew was in the desert area of US 93, 10.6 miles north of Apex Rd. and I-15 when they found apparent skeletal remains.",
+    "dateFound": "2000-12-01",
+    "gpsCoordinates": "N 36 degrees 30 minutes 52.2 seconds/ West 114 degrees 56 minutes 50.8 seconds",
+    "id": 1451,
+    "publicGeolocation": {
+      "coordinates": {
+        "lat": 36.3193563,
+        "lon": -115.0228736
+      },
+      "formattedAddress": "Las Vegas, NV 89115, USA"
+    },
+    "status": {
+      "id": 1,
+      "localizedName": "Unidentified Deceased",
+      "name": "Unidentified Deceased"
+    }
+  },
+  "clothingAndAccessoriesArticles": [
+    {
+      "article": {
+        "id": 2,
+        "localizedName": "Clothing",
+        "name": "Clothing",
+        "ordinal": 2
+      },
+      "description": "N/A",
+      "id": 572,
+      "identityId": 975,
+      "location": {
+        "id": 1,
+        "localizedName": "On the Body",
+        "name": "On the Body"
+      }
+    },
+    {
+      "article": {
+        "id": 2,
+        "localizedName": "Clothing",
+        "name": "Clothing",
+        "ordinal": 2
+      },
+      "description": "Blue jean pants and white shirt located in vicinity",
+      "id": 11024,
+      "identityId": 8292,
+      "location": {
+        "id": 2,
+        "localizedName": "Near the Body",
+        "name": "Near the Body"
+      }
+    },
+    {
+      "article": {
+        "id": 3,
+        "localizedName": "Eyewear",
+        "name": "Eyewear",
+        "ordinal": 3
+      },
+      "description": "N/A",
+      "id": 13392,
+      "identityId": 10997,
+      "location": {
+        "id": 1,
+        "localizedName": "On the Body",
+        "name": "On the Body"
+      }
+    },
+    {
+      "article": {
+        "id": 4,
+        "localizedName": "Footwear",
+        "name": "Footwear",
+        "ordinal": 4
+      },
+      "description": "N/A",
+      "id": 19839,
+      "identityId": 12423,
+      "location": {
+        "id": 1,
+        "localizedName": "On the Body",
+        "name": "On the Body"
+      }
+    },
+    {
+      "article": {
+        "id": 5,
+        "localizedName": "Jewelry",
+        "name": "Jewelry",
+        "ordinal": 5
+      },
+      "description": "N/A",
+      "id": 21241,
+      "identityId": 18018,
+      "location": {
+        "id": 1,
+        "localizedName": "On the Body",
+        "name": "On the Body"
+      }
+    }
+  ],
+  "createdDateTime": "2007-06-30T00:00:00",
+  "detailsOfRecovery": {
+    "conditionOfRemains": {
+      "id": 8,
+      "localizedName": "Not recognizable - Partial skeletal parts only",
+      "name": "Not recognizable - Partial skeletal parts only"
+    },
+    "handsNotRecovered": true,
+    "headNotRecovered": true,
+    "id": 19930,
+    "limbsNotRecovered": true,
+    "torsoNotRecovered": true
+  },
+  "documents": [],
+  "grantPermissionToPublish": true,
+  "hrefDefaultImagePoster": "/api/CaseSets/NamUs/UnidentifiedPersons/Cases/247/Images/Default/Poster",
+  "hrefDefaultImageThumbnail": "/api/CaseSets/NamUs/UnidentifiedPersons/Cases/247/Images/Default/Thumbnail",
+  "hrefGetRsaInformation": "/api/CaseSets/NamUs/Users/Rsa/Nevada",
+  "id": 247,
+  "idFormatted": "UP247",
+  "images": [],
+  "investigatingAgencies": [
+    {
+      "caseNumber": "001201-0985",
+      "city": "Las Vegas",
+      "county": {
+        "id": 1811,
+        "localizedName": "Clark",
+        "name": "Clark County"
+      },
+      "countyDisplayName": "Clark",
+      "id": 915,
+      "isCaseOwner": false,
+      "name": "Las Vegas Metropolitan Police Department",
+      "properties": {
+        "agency": {
+          "approved": true,
+          "name": "Las Vegas Metropolitan Police Department"
+        },
+        "contact": {
+          "firstName": "Det.",
+          "isPublicEmail": false,
+          "isPublicPhone1": false,
+          "isPublicPhone2": false,
+          "lastName": "K. Hefner"
+        },
+        "id": 1305
+      },
+      "selection": {
+        "agency": {
+          "agencyType": {
+            "id": 1,
+            "localizedName": "Law Enforcement",
+            "name": "Law Enforcement"
+          },
+          "approved": true,
+          "city": "Las Vegas",
+          "county": {
+            "id": 1811,
+            "localizedName": "Clark",
+            "name": "Clark County"
+          },
+          "email": "missingpersonscoldcase@LVMPD.com",
+          "id": 43440,
+          "jurisdiction": {
+            "id": 4,
+            "localizedName": "Local",
+            "name": "Local"
+          },
+          "name": "Las Vegas Metropolitan Police Department",
+          "phone": "7028282907",
+          "state": {
+            "id": 18,
+            "localizedName": "NV",
+            "name": "Nevada"
+          },
+          "street1": "400 South Martin Luther King Boulevard",
+          "websiteUrl": "www.lvmpd.com",
+          "zipCode": "89106"
+        },
+        "id": 3758
+      },
+      "state": {
+        "id": 18,
+        "localizedName": "NV",
+        "name": "Nevada"
+      },
+      "stateDisplayName": "NV"
+    },
+    {
+      "caseNumber": "00-06774",
+      "city": "Las Vegas",
+      "county": {
+        "id": 1811,
+        "localizedName": "Clark",
+        "name": "Clark County"
+      },
+      "countyDisplayName": "Clark",
+      "id": 916,
+      "isCaseOwner": false,
+      "name": "Clark County Office of the Coroner/ Medical Examiner",
+      "properties": {
+        "agency": {
+          "approved": true,
+          "name": "Clark County Office of the Coroner/M.E."
+        },
+        "contact": {
+          "firstName": "Rick",
+          "isPublicEmail": false,
+          "isPublicPhone1": false,
+          "isPublicPhone2": false,
+          "lastName": "Jones"
+        },
+        "id": 1307
+      },
+      "selection": {
+        "agency": {
+          "agencyType": {
+            "id": 3,
+            "localizedName": "Coroner",
+            "name": "Coroner"
+          },
+          "approved": true,
+          "city": "Las Vegas",
+          "county": {
+            "id": 1811,
+            "localizedName": "Clark",
+            "name": "Clark County"
+          },
+          "id": 45346,
+          "jurisdiction": {
+            "id": 3,
+            "localizedName": "County",
+            "name": "County"
+          },
+          "name": "Clark County Office of the Coroner/ Medical Examiner",
+          "phone": "7024553210",
+          "state": {
+            "id": 18,
+            "localizedName": "NV",
+            "name": "Nevada"
+          },
+          "street1": "1704 Pinto Lane",
+          "websiteUrl": "http://www.clarkcountynv.gov/coroner/Pages/default.aspx",
+          "zipCode": "89106"
+        },
+        "id": 3303
+      },
+      "state": {
+        "id": 18,
+        "localizedName": "NV",
+        "name": "Nevada"
+      },
+      "stateDisplayName": "NV"
+    }
+  ],
+  "modifiedDateTime": "2018-07-24T19:43:53.44",
+  "notes": [],
+  "permissionToPublish": false,
+  "physicalDescription": {
+    "bodyHairDescription": "N/A",
+    "eyeDescription": "N/A",
+    "facialHairDescription": "N/A",
+    "hairColor": {
+      "id": 13,
+      "localizedName": "Unknown",
+      "name": "Unknown"
+    },
+    "headHairDescription": "N/A",
+    "id": 627,
+    "leftEyeColor": {
+      "id": 9,
+      "localizedName": "Unknown",
+      "name": "Unknown"
+    },
+    "rightEyeColor": {
+      "id": 9,
+      "localizedName": "Unknown",
+      "name": "Unknown"
+    }
+  },
+  "physicalFeatureDescriptions": [],
+  "physicalFeaturesNoKnownInformationIndicator": {
+    "id": 243,
+    "noKnownInformation": true
+  },
+  "publicationStatus": {
+    "id": 1,
+    "localizedName": "Published",
+    "name": "Published"
+  },
+  "subjectDescription": {
+    "estimatedAgeFrom": 25,
+    "estimatedAgeGroup": {
+      "id": 10,
+      "localizedName": "Adult - Pre 40",
+      "name": "Adult - Pre 40"
+    },
+    "estimatedAgeTo": 40,
+    "estimatedPostmortemInterval": 2,
+    "estimatedPostmortemIntervalUnit": {
+      "id": 6,
+      "localizedName": "Years",
+      "name": "Years"
+    },
+    "estimatedYearOfBirthFrom": 1957,
+    "estimatedYearOfBirthTo": 1975,
+    "estimatedYearOfDeathFrom": 1997,
+    "estimatedYearOfDeathTo": 2000,
+    "ethnicities": [
+      {
+        "id": 8,
+        "localizedName": "Uncertain",
+        "name": "Uncertain"
+      }
+    ],
+    "heightCertainty": {
+      "id": 2,
+      "localizedName": "Estimated",
+      "name": "Estimated"
+    },
+    "heightFrom": 66,
+    "id": 1920,
+    "primaryEthnicity": {
+      "id": 0,
+      "localizedName": "Uncertain",
+      "name": "Uncertain"
+    },
+    "sex": {
+      "id": 1,
+      "localizedName": "Male",
+      "name": "Male"
+    },
+    "weightCertainty": {
+      "id": 1,
+      "localizedName": "Cannot Estimate",
+      "name": "Cannot Estimate"
+    }
+  },
+  "viewPermission": "public"
+}

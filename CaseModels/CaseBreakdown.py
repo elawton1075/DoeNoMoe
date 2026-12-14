@@ -11,9 +11,11 @@ from .CaseDemographics import CaseDemographics
 from .CaseIdentifiers import CaseIdentifiers
 from .CaseMedia import CaseMedia
 from .CasePhysicalDescription import CasePhysicalDescription
+from .CaseVehicle import CaseVehicle
 from .ClothingAndAccessories import ClothingAndAccessories
 from .InvestigatingAgency import InvestigatingAgency
 from .PhysicalFeatures import PhysicalFeatures
+from .RecoveryDetails import RecoveryDetails
 
 
 @dataclass
@@ -34,12 +36,17 @@ class CaseBreakdown:
     circumstances: CaseCircumstances
     investigating_agencies: List[InvestigatingAgency]
     media: CaseMedia
-    vehicles_count: int
+    vehicles: List[CaseVehicle]
+    recovery_details: RecoveryDetails
     top_level_keys: List[str]
 
     @property
     def eye_color(self) -> str:
         return self.physical_description.eye_color
+
+    @property
+    def vehicles_count(self) -> int:
+        return len(self.vehicles)
 
     @property
     def hair_color(self) -> str:
@@ -62,9 +69,13 @@ class CaseBreakdown:
             "Clothing and Accessories": self.clothing_and_accessories.to_dict(),
             "Physical Features": self.physical_features.to_dict(),
             "Circumstances": self.circumstances.to_dict(),
+            "Recovery Details": self.recovery_details.to_dict(),
             "Investigating Agencies": [agency.to_dict() for agency in self.investigating_agencies],
             "Media": self.media.to_dict(),
-            "Vehicles Count": self.vehicles_count,
+            "Vehicles": {
+                "Count": len(self.vehicles),
+                "Items": [vehicle.to_dict() for vehicle in self.vehicles],
+            },
             "Top Level Keys": self.top_level_keys,
         }
 

@@ -136,8 +136,10 @@ def format_case_text(parsed: ParsedCase) -> str:
         "Date of Birth": b.demographics.date_of_birth,
         "Age When Missing": b.age.when_missing,
         "Age Now": b.age.now,
-        "Projected Age At Death": b.age.projected_age_at_death,
+        "Estimated Age At Death": b.age.estimated_age_at_death_text,
         "Projected Birth Years": b.age.projected_birth_years,
+        "Estimated Year of Death": b.age.estimated_year_of_death,
+        "Postmortem Interval": b.age.postmortem_interval_text,
     }
 
     sections: Dict[str, Any] = {
@@ -148,12 +150,13 @@ def format_case_text(parsed: ParsedCase) -> str:
         "Clothing and Accessories": details["Clothing and Accessories"]["Items"],
         "Physical Features": details["Physical Features"]["Items"],
         "Circumstances": details["Circumstances"],
+        "Recovery Details": details["Recovery Details"],
         "Investigating Agencies": [
             {key: agency[key] for key in _AGENCY_REPORT_FIELDS}
             for agency in details["Investigating Agencies"]
         ],
         "Media": details["Media"],
-        "Vehicles": {"Count": b.vehicles_count},
+        "Vehicles": details["Vehicles"],
     }
 
     title = b.demographics.name or b.identifiers.case_number or "Unknown"

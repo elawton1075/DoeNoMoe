@@ -17,6 +17,9 @@ class CasePhysicalDescription:
     head_hair: str
     facial_hair: str
     distinctive_features: str
+    eye_description: str = ""
+    height_certainty: str = ""
+    weight_certainty: str = ""
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -29,5 +32,7 @@ class CasePhysicalDescription:
             "Head Hair": self.head_hair,
             "Facial Hair": self.facial_hair,
             "Distinctive Features": self.distinctive_features,
+            "Eye Description": self.eye_description,
+            "Height Certainty": self.height_certainty,
+            "Weight Certainty": self.weight_certainty,
         }
-
