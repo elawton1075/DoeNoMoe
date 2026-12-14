@@ -72,6 +72,15 @@ HEAVY_FIELD_WEIGHT = 12
 # Below this agreement a heavy field counts as failed and its weight leaves the
 # ceiling. Anything above still contributes proportionally.
 HEAVY_FIELD_PASS_MARK = 0.5
+# Only a field this heavy, when unjudged, is worth a human look. Birth year and
+# eye color carry real information when they are missing; permanent marks and
+# injuries are absent on nearly every record, and listing those put every pair
+# on the review list for the same unhelpful reason. Injuries weigh 14, above this
+# bar, so they are excluded by name rather than by weight.
+REVIEW_WORTHY_FIELD_WEIGHT = 12
+# Fields that are simply absent on most NamUs records, so their absence is
+# unremarkable and must not surface as a review reason.
+_RARELY_RECORDED_FIELDS = frozenset({"Permanent Marks", "Injuries"})
 # Never let the ceiling fall below a third of the base, so the number stays
 # meaningful rather than collapsing to nothing.
 MIN_CEILING_FRACTION = 0.34
@@ -106,6 +115,68 @@ MARKER_KEYWORDS = (
     "missing limb",
 )
 
+# Injuries are tracked apart from generic marks. A healed skull fracture is far
+# more identifying than a mole, and the Ronald Norman match turned on a skull
+# injury rather than on the mere presence of a mark.
+INJURY_KEYWORDS = (
+    "fracture",
+    "fractured",
+    "skull injury",
+    "cranial",
+    "healed break",
+    "broken nose",
+    "depressed fracture",
+    "orbital",
+    "malunited",
+    "old injury",
+    "head injury",
+)
+
+# Words that make a marker specific rather than generic. "Tattoo" alone is worth
+# little, because plenty of people have one. "Unicorn tattoo" is worth a lot, and
+# the Paula Davis identification came from exactly that: a unique unicorn and rose
+# tattoo, matched by her sister reading NamUs records.
+_MARKER_STOP_WORDS = frozenset(
+    {
+        "on", "the", "a", "an", "of", "and", "or", "with", "in", "at", "to", "for",
+        "left", "right", "upper", "lower", "body", "arm", "leg", "back", "chest",
+        "shoulder", "forearm", "wrist", "ankle", "neck", "hand", "foot", "abdomen",
+        "approximately", "about", "inch", "inches", "cm", "small", "large", "faded",
+        "visible", "seen", "located", "area", "region", "side", "part",
+    }
+)
+
+# Specificity score for a marker description. Generic markers earn little, and a
+# description naming a distinct subject earns the most.
+MARKER_SPECIFICITY_GENERIC = 0.3  # "tattoo" with nothing else
+MARKER_SPECIFICITY_WITH_SUBJECT = 1.0  # "unicorn tattoo on left shoulder"
+
+# Weight for injuries, above generic marks and below birth year.
+WEIGHT_INJURY = 14
+
+# Clothing is compared on the described item, not just the category. Blue jeans
+# matching blue jeans is worth something; "Clothing" matching "Clothing" is not.
+WEIGHT_CLOTHING_ITEM = 6
+
+# A missing person's last contact date is often recorded late. Volunteers
+# deliberately search last contact dates "up to a few months after the Doe was
+# found, just in case the MP's last contact date is inaccurate", so a small
+# overshoot is normal and must not be read as a contradiction.
+DATE_ORDERING_TOLERANCE_DAYS = 90
+# Past this, a body found before the person was last seen is a real problem
+# rather than a recording artifact, and carries the large penalty.
+DATE_ORDERING_IMPOSSIBLE_DAYS = 14
+
+# Distance is a weak signal, not a filter. Paula Davis was matched from Missouri
+# to Ohio, so geography must never block or veto a pair.
+WEIGHT_DISTANCE = 4
+# Miles at which the distance signal is fully spent.
+DISTANCE_TOLERANCE_MILES = 500.0
+# A measurement this far outside human range is a transcription error, not a
+# mismatch. Volunteers flag records reading 63 inches as 6 foot 3.
+PLAUSIBLE_HEIGHT_INCHES = (48, 84)
+PLAUSIBLE_WEIGHT_POUNDS = (60, 600)
+
 # Fields that mean "no data" rather than "no match".
 _UNKNOWN_VALUES = {"", "n/a", "na", "none", "unknown", "unknown"}
 
@@ -122,6 +193,9 @@ class FieldScore:
     detail: str
     # False when one side had no data, which is not the same as disagreement.
     compared: bool = True
+    # True when a value looked like bad data rather than a real disagreement,
+    # such as a height transcription error. Goes to the review list.
+    suspect: bool = False
 
     @property
     def points(self) -> float:
@@ -137,6 +211,7 @@ class FieldScore:
             "Agreement": round(self.agreement, 3),
             "Points": round(self.points, 2),
             "Compared": self.compared,
+            "Suspect": self.suspect,
             "Detail": self.detail,
         }
 
@@ -187,7 +262,33 @@ class MatchResult:
         skipped = [s.name for s in self.scores if not s.compared]
         if skipped:
             lines.append("Not compared, one side had no data: " + ", ".join(skipped))
+        suspect = [s.name for s in self.scores if s.suspect]
+        if suspect:
+            lines.append("Suspect data, likely a transcription error: " + ", ".join(suspect))
         return " ".join(lines)
+
+    def needs_review(self) -> List[str]:
+        """Why a human should look at this pair despite the score.
+
+        The Davis and Fernandez identifications both came from people reading
+        records rather than from a threshold, so the pairs a filter would drop
+        are exactly the ones worth surfacing.
+        """
+        reasons: List[str] = []
+        for score in self.scores:
+            if score.suspect:
+                reasons.append(f"suspect {score.name}: {score.detail}")
+            # Only a heavy field being unjudged is worth a human look. Permanent
+            # marks and injuries are absent on nearly every record, so listing
+            # them put every pair on the review list for the same unhelpful
+            # reason and drowned out the pairs that mattered.
+            elif (
+                not score.compared
+                and score.weight >= REVIEW_WORTHY_FIELD_WEIGHT
+                and score.name not in _RARELY_RECORDED_FIELDS
+            ):
+                reasons.append(f"unjudged {score.name}: {score.detail}")
+        return reasons
 
     def to_dict(self) -> Dict[str, Any]:
         output: Dict[str, Any] = {
@@ -341,6 +442,36 @@ def _score_eye_color(missing: CaseBreakdown, remains: CaseBreakdown) -> FieldSco
     )
 
 
+def _measurement_is_plausible(value: Optional[float], bounds: Tuple[int, int]) -> bool:
+    """False when a measurement is outside human range.
+
+    Volunteers flag transcription errors in these records, like a 63 inch height
+    being read as 6 foot 3. Such a value is bad data rather than a real
+    disagreement, and should go to review instead of scoring as a mismatch.
+    """
+    if value is None:
+        return True
+    low, high = bounds
+    return low <= value <= high
+
+
+def _certainty_scale(certainty: Any) -> float:
+    """How much to trust a measurement, from the record's own certainty field.
+
+    NamUs carries ``heightCertainty`` and ``weightCertainty`` with values like
+    "Measured". A measured height beats a family's estimate, and until now the
+    parser had these fields and the scorer never read them.
+    """
+    text = _normalise(certainty)
+    if not text:
+        return 0.7  # unknown certainty, neither trusted nor distrusted
+    if "measur" in text:
+        return 1.0
+    if "estimat" in text or "approx" in text or "guess" in text:
+        return 0.5
+    return 0.7
+
+
 def _score_height(missing: CaseBreakdown, remains: CaseBreakdown) -> FieldScore:
     mine = _midpoint(
         missing.physical_description.height_min_inches, missing.physical_description.height_max_inches
@@ -350,13 +481,29 @@ def _score_height(missing: CaseBreakdown, remains: CaseBreakdown) -> FieldScore:
     )
     if mine is None or theirs is None:
         return FieldScore("Height", WEIGHT_HEIGHT, 0.0, "one side has no measurement", compared=False)
+
+    if not (_measurement_is_plausible(mine, PLAUSIBLE_HEIGHT_INCHES)
+            and _measurement_is_plausible(theirs, PLAUSIBLE_HEIGHT_INCHES)):
+        return FieldScore(
+            "Height", WEIGHT_HEIGHT, 0.0,
+            f"{mine:.0f} vs {theirs:.0f} inches, outside the plausible human range, likely a transcription error",
+            compared=False, suspect=True,
+        )
+
     distance = abs(mine - theirs)
     tolerance = _scaled_tolerance(mine, HEIGHT_TOLERANCE_FRACTION, floor=1.0)
+    # A measured height on either side earns more trust than an estimate, since
+    # the record itself says how it was obtained.
+    certainty = (
+        _certainty_scale(missing.physical_description.height_certainty)
+        + _certainty_scale(remains.physical_description.height_certainty)
+    ) / 2
     return FieldScore(
         "Height",
         WEIGHT_HEIGHT,
-        _steep_then_flat(distance, tolerance),
-        f"{mine:.0f} vs {theirs:.0f} inches, {distance:.1f} apart, tolerance {tolerance:.1f}",
+        _steep_then_flat(distance, tolerance) * certainty,
+        f"{mine:.0f} vs {theirs:.0f} inches, {distance:.1f} apart, tolerance {tolerance:.1f}, "
+        f"certainty {certainty:.1f}",
     )
 
 
@@ -369,13 +516,27 @@ def _score_weight(missing: CaseBreakdown, remains: CaseBreakdown) -> FieldScore:
     )
     if mine is None or theirs is None:
         return FieldScore("Weight", WEIGHT_WEIGHT, 0.0, "one side has no measurement", compared=False)
+
+    if not (_measurement_is_plausible(mine, PLAUSIBLE_WEIGHT_POUNDS)
+            and _measurement_is_plausible(theirs, PLAUSIBLE_WEIGHT_POUNDS)):
+        return FieldScore(
+            "Weight", WEIGHT_WEIGHT, 0.0,
+            f"{mine:.0f} vs {theirs:.0f} pounds, outside the plausible human range, likely a transcription error",
+            compared=False, suspect=True,
+        )
+
     distance = abs(mine - theirs)
     tolerance = _scaled_tolerance(mine, WEIGHT_TOLERANCE_FRACTION, floor=10.0)
+    certainty = (
+        _certainty_scale(missing.physical_description.weight_certainty)
+        + _certainty_scale(remains.physical_description.weight_certainty)
+    ) / 2
     return FieldScore(
         "Weight",
         WEIGHT_WEIGHT,
-        _steep_then_flat(distance, tolerance),
-        f"{mine:.0f} vs {theirs:.0f} pounds, {distance:.1f} apart, tolerance {tolerance:.1f}",
+        _steep_then_flat(distance, tolerance) * certainty,
+        f"{mine:.0f} vs {theirs:.0f} pounds, {distance:.1f} apart, tolerance {tolerance:.1f}, "
+        f"certainty {certainty:.1f}",
     )
 
 
@@ -410,45 +571,204 @@ def _score_age_at_death(missing: CaseBreakdown, remains: CaseBreakdown) -> Field
     )
 
 
-def _marker_keywords(breakdown: CaseBreakdown) -> set:
-    """Marker types found in the free text physical features.
+@dataclass
+class Marker:
+    """One permanent mark, as specific as the record's prose allows."""
+
+    kind: str
+    # Subject words beyond the kind, like {"unicorn", "rose"} for a unicorn
+    # tattoo. Empty for a bare "tattoo" with nothing described.
+    subjects: frozenset
+    location: str
+
+    @property
+    def specificity(self) -> float:
+        """How identifying this marker is on its own.
+
+        A bare kind is weak: plenty of people have a tattoo. Naming a subject
+        makes it close to unique, which is what the Paula Davis identification
+        turned on.
+        """
+        return MARKER_SPECIFICITY_WITH_SUBJECT if self.subjects else MARKER_SPECIFICITY_GENERIC
+
+    @property
+    def has_detail(self) -> bool:
+        """Whether the record says anything that distinguishes this marker.
+
+        A bare kind with no subject and no location cannot confirm a match:
+        "fracture" alone would let a skull injury agree with a wrist injury.
+        """
+        return bool(self.subjects) or bool(self.location)
+
+    def matches(self, other: "Marker") -> bool:
+        """The kind must match, and the smaller subject set must be contained.
+
+        Records describe the same mark differently, so exact equality is wrong:
+        a bare "rose" tattoo and a "rose and unicorn" tattoo are plausibly the
+        same mark, since the Paula Davis record named both. Requiring the smaller
+        set to be fully contained keeps that working while still refusing a rose
+        against a skull.
+
+        Both sides need some detail, though. A bare "fracture" would otherwise
+        agree with a "healed skull fracture" and with a wrist fracture alike.
+        """
+        if self.kind != other.kind:
+            return False
+        if not (self.has_detail and other.has_detail):
+            return False
+        # Locations have to be compatible when both are known. A skull injury and
+        # a wrist fracture share the kind "fracture" and are plainly different
+        # injuries, so the kind alone cannot confirm anything.
+        if self.location and other.location and self.location != other.location:
+            return False
+        if not self.subjects or not other.subjects:
+            # The kinds and locations matched, so a subject on only one side does
+            # not contradict the other.
+            return True
+        smaller, larger = (
+            (self.subjects, other.subjects)
+            if len(self.subjects) <= len(other.subjects)
+            else (other.subjects, self.subjects)
+        )
+        return smaller <= larger
+
+    def describe(self) -> str:
+        subject_text = f" ({', '.join(sorted(self.subjects))})" if self.subjects else ""
+        where = f" on {self.location}" if self.location else ""
+        return f"{self.kind}{subject_text}{where}"
+
+
+def _extract_markers(breakdown: CaseBreakdown, keywords: Tuple[str, ...]) -> List[Marker]:
+    """Pull markers out of the free text physical features.
 
     NamUs has no structured field for these, so this is pattern matching over
-    prose. It is deliberately coarse: it compares the *kind* of mark, not
-    whether two roses are the same rose.
+    prose. The subject words are whatever remains once the marker kind and the
+    filler are stripped out.
     """
-    found = set()
+    markers: List[Marker] = []
     for item in breakdown.physical_features.items:
+        # Deliberately not including item.type here. It holds the NamUs feature
+        # category, a classification label like "Tattoo" or "Injury", rather than
+        # anything the record says about the mark. Counting it as a described
+        # subject made every marker of one category look detailed, so a bare
+        # "Fracture" and a "Healed skull fracture" both looked specific.
         haystack = " ".join(
-            part for part in (item.type, item.location, item.value, item.description) if part
+            part for part in (item.location, item.value, item.description) if part
         ).lower()
-        for keyword in MARKER_KEYWORDS:
-            if keyword in haystack:
-                found.add(keyword)
-    return found
+        for keyword in keywords:
+            if keyword not in haystack:
+                continue
+            # Strip the marker kind and body location words, keep what is left
+            # as the subject. Digits are kept, since "missing two fingers" and
+            # "scar 3 inches" carry meaning.
+            remaining = haystack.replace(keyword, " ")
+            words = [
+                word.strip(".,;:()")
+                for word in remaining.split()
+            ]
+            subjects = frozenset(
+                word for word in words
+                if word
+                and word not in _MARKER_STOP_WORDS
+                and len(word) > 1
+                and not word.isdigit()
+            )
+            markers.append(
+                Marker(kind=keyword, subjects=subjects, location=_normalise(item.location))
+            )
+    return markers
+
+
+def _marker_keywords(breakdown: CaseBreakdown) -> set:
+    """Marker kinds found on a case, for the tests and the review list."""
+    return {marker.kind for marker in _extract_markers(breakdown, MARKER_KEYWORDS)}
+
+
+def _injury_markers(breakdown: CaseBreakdown) -> List[Marker]:
+    return _extract_markers(breakdown, INJURY_KEYWORDS)
 
 
 def _score_markers(missing: CaseBreakdown, remains: CaseBreakdown) -> FieldScore:
     """A shared permanent mark is strong corroboration; a missing list is not.
 
     Agencies often record no physical features at all, so one side being empty
-    is unknown rather than disagreement. Only a shared marker earns points.
+    is unknown rather than disagreement. A shared kind is not enough on its own:
+    the described subject has to line up too, and the score rises with how
+    specific the description is.
     """
-    mine = _marker_keywords(missing)
-    theirs = _marker_keywords(remains)
+    mine = _extract_markers(missing, MARKER_KEYWORDS)
+    theirs = _extract_markers(remains, MARKER_KEYWORDS)
     if not mine or not theirs:
         return FieldScore(
             "Permanent Marks", WEIGHT_MARKER, 0.0,
             "no markers recorded on at least one side, treated as unknown", compared=False,
         )
-    shared = mine & theirs
-    if shared:
-        return FieldScore("Permanent Marks", WEIGHT_MARKER, 1.0, f"both list {', '.join(sorted(shared))}")
+    # Neither side describes the mark in any detail, so there is nothing to
+    # compare. Unknown, not a disagreement.
+    if not (any(m.has_detail for m in mine) and any(m.has_detail for m in theirs)):
+        return FieldScore(
+            "Permanent Marks", WEIGHT_MARKER, 0.0,
+            "no marker described in detail on at least one side, treated as unknown",
+            compared=False,
+        )
+
+    shared = [
+        (ours, theirs_)
+        for ours in mine
+        for theirs_ in theirs
+        if ours.matches(theirs_)
+    ]
+    if not shared:
+        mine_text = ", ".join(sorted({marker.describe() for marker in mine}))
+        theirs_text = ", ".join(sorted({marker.describe() for marker in theirs}))
+        return FieldScore(
+            "Permanent Marks", WEIGHT_MARKER, 0.0, f"no shared marker: {mine_text} vs {theirs_text}"
+        )
+
+    best = max(shared, key=lambda pair: (pair[0].specificity + pair[1].specificity) / 2)
+    specificity = (best[0].specificity + best[1].specificity) / 2
     return FieldScore(
         "Permanent Marks",
         WEIGHT_MARKER,
-        0.0,
-        f"no overlap: {', '.join(sorted(mine))} vs {', '.join(sorted(theirs))}",
+        specificity,
+        f"shared {best[0].describe()} (specificity {specificity:.1f})",
+    )
+
+
+def _score_injuries(missing: CaseBreakdown, remains: CaseBreakdown) -> FieldScore:
+    """A shared injury is more identifying than a shared mark.
+
+    The Ronald Norman match came through a skull injury alongside clothing and
+    dental traits. Injuries are tracked as their own class because a healed
+    fracture narrows the field far more than a mole does.
+    """
+    mine = _injury_markers(missing)
+    theirs = _injury_markers(remains)
+    if not mine or not theirs:
+        return FieldScore(
+            "Injuries", WEIGHT_INJURY, 0.0,
+            "no injury recorded on at least one side, treated as unknown", compared=False,
+        )
+    # Neither side says anything distinguishing, so there is nothing to compare.
+    # That is unknown, not a disagreement.
+    if not (any(m.has_detail for m in mine) and any(m.has_detail for m in theirs)):
+        return FieldScore(
+            "Injuries", WEIGHT_INJURY, 0.0,
+            "no injury described in detail on at least one side, treated as unknown",
+            compared=False,
+        )
+    shared = [
+        (ours, theirs_) for ours in mine for theirs_ in theirs if ours.matches(theirs_)
+    ]
+    if not shared:
+        return FieldScore(
+            "Injuries", WEIGHT_INJURY, 0.0,
+            f"no shared injury: {sorted({m.describe() for m in mine})} vs {sorted({m.describe() for m in theirs})}",
+        )
+    best = max(shared, key=lambda pair: (pair[0].specificity + pair[1].specificity) / 2)
+    specificity = (best[0].specificity + best[1].specificity) / 2
+    return FieldScore(
+        "Injuries", WEIGHT_INJURY, specificity, f"shared {best[0].describe()}"
     )
 
 
@@ -456,22 +776,88 @@ def _clothing_categories(breakdown: CaseBreakdown) -> set:
     return {_normalise(item.category) for item in breakdown.clothing_and_accessories.items if _is_known(item.category)}
 
 
-def _score_clothing(missing: CaseBreakdown, remains: CaseBreakdown) -> FieldScore:
-    """Weak by design: blue jeans is the most common thing anybody wears.
+# Colour words worth comparing, since a grey striped shirt is not a white one.
+_CLOTHING_COLOURS = (
+    "white", "black", "grey", "gray", "blue", "navy", "red", "brown", "tan", "beige",
+    "green", "yellow", "orange", "purple", "pink", "gold", "silver", "khaki", "striped",
+)
 
-    Only the category overlap is compared, not the item text, which is free
-    prose that differs in wording between an agency describing what someone was
-    wearing and an investigator describing what was found on a body.
+_CLOTHING_ITEM_WORDS = (
+    "jeans", "shirt", "shoe", "shoes", "boots", "jacket", "coat", "hat", "cap",
+    "belt", "socks", "sneakers", "loafers", "dress", "pants", "trousers", "sweater",
+    "hoodie", "gloves", "scarf", "underwear", "briefs", "boxers",
+)
+
+
+def _clothing_colours(item: Any) -> set:
+    """Colour words found on a clothing item, from its own field or the text."""
+    haystack = " ".join(
+        part for part in (item.color, item.description, item.type) if part
+    ).lower()
+    return {colour for colour in _CLOTHING_COLOURS if colour in haystack}
+
+
+def _clothing_item_words(item: Any) -> set:
+    """What kind of garment it is, from the structured type or the description."""
+    haystack = " ".join(
+        part for part in (item.type, item.description) if part
+    ).lower()
+    return {word for word in _CLOTHING_ITEM_WORDS if word in haystack}
+
+
+def _score_clothing(missing: CaseBreakdown, remains: CaseBreakdown) -> FieldScore:
+    """Compare the described item, not just the category.
+
+    "Clothing" matching "Clothing" is worthless, since every case has clothing.
+    Blue jeans matching blue jeans is worth something, and a grey striped shirt
+    is not a white short sleeve. Colour and garment words carry that detail, so
+    they are compared alongside the category. The score stays well below the
+    immutable fields, because clothing descriptions are free prose written by
+    different people about the same outfit.
     """
-    mine = _clothing_categories(missing)
-    theirs = _clothing_categories(remains)
-    if not mine or not theirs:
+    mine_items = missing.clothing_and_accessories.items
+    theirs_items = remains.clothing_and_accessories.items
+    if not mine_items or not theirs_items:
         return FieldScore("Clothing", WEIGHT_CLOTHING, 0.0, "one side has no clothing recorded", compared=False)
-    shared = mine & theirs
-    agreement = len(shared) / max(len(mine), len(theirs))
-    if not shared:
-        return FieldScore("Clothing", WEIGHT_CLOTHING, 0.0, f"no shared categories: {sorted(mine)} vs {sorted(theirs)}")
-    return FieldScore("Clothing", WEIGHT_CLOTHING, agreement, f"shared categories: {', '.join(sorted(shared))}")
+
+    agreements: List[float] = []
+    details: List[str] = []
+    for mine_item in mine_items:
+        mine_words = _clothing_item_words(mine_item) | _clothing_colours(mine_item)
+        if not mine_words:
+            continue
+        best_item_agreement = 0.0
+        best_their_item = None
+        for theirs_item in theirs_items:
+            theirs_words = _clothing_item_words(theirs_item) | _clothing_colours(theirs_item)
+            if not theirs_words:
+                continue
+            shared = mine_words & theirs_words
+            agreement = len(shared) / max(len(mine_words), len(theirs_words))
+            if agreement > best_item_agreement:
+                best_item_agreement = agreement
+                best_their_item = theirs_item
+        if best_item_agreement > 0:
+            agreements.append(best_item_agreement)
+            shared_words = sorted(
+                (_clothing_item_words(mine_item) | _clothing_colours(mine_item))
+                & (_clothing_item_words(best_their_item) | _clothing_colours(best_their_item))
+            )
+            details.append("/".join(shared_words[:4]))
+
+    if not agreements:
+        return FieldScore(
+            "Clothing", WEIGHT_CLOTHING, 0.0,
+            "no shared garment or colour detail between the two descriptions",
+        )
+    # Best matching item first, the rest weighted lightly, so one distinctive
+    # item is not diluted by everything else that happens to differ.
+    agreements.sort(reverse=True)
+    score = (agreements[0] + 0.5 * sum(agreements[1:])) / (1.0 + 0.5 * max(0, len(agreements) - 1))
+    return FieldScore(
+        "Clothing", WEIGHT_CLOTHING, score,
+        f"shared item detail: {'; '.join(details[:3])}",
+    )
 
 
 def _parse_iso_date(value: Any) -> Optional[date]:
@@ -500,12 +886,25 @@ def _score_date_ordering(missing: CaseBreakdown, remains: CaseBreakdown) -> Fiel
 
     if found < last_seen:
         days = (last_seen - found).days
+        # A missing person's last contact date is routinely recorded late, so a
+        # small overshoot is likelier a recording artifact than a contradiction.
+        # Volunteers deliberately search last contact dates up to a few months
+        # after a Doe was found for exactly this reason.
+        #
+        # The tolerance only softens the penalty, it never removes it. A body
+        # cannot be in the water before someone goes missing however sloppy the
+        # record is, and a blanket exemption let the MP21441 pair, whose body
+        # was found two days before last contact, climb to 55%. A two day gap
+        # still costs most of the penalty; a 60 day gap costs much less.
+        softened = max(0.0, 1.0 - days / float(DATE_ORDERING_TOLERANCE_DAYS))
         return FieldScore(
             "Date Ordering",
             -WEIGHT_DATE_IMPOSSIBLE,
-            1.0,
+            softened,
             f"remains found {days} day(s) BEFORE the person was last seen "
-            f"({found.isoformat()} vs {last_seen.isoformat()})",
+            f"({found.isoformat()} vs {last_seen.isoformat()}), "
+            f"penalty softened to {softened:.2f} by the {DATE_ORDERING_TOLERANCE_DAYS} day "
+            f"tolerance for a late recorded last contact date",
         )
     if found == last_seen:
         return FieldScore("Date Ordering", WEIGHT_DATE_ORDERING, 1.0, "found the same day as last seen")
@@ -518,6 +917,52 @@ def _score_date_ordering(missing: CaseBreakdown, remains: CaseBreakdown) -> Fiel
     return FieldScore(
         "Date Ordering", WEIGHT_DATE_ORDERING, 0.0,
         f"found {days} day(s) after last seen, too far apart to be informative",
+    )
+
+
+def _distance_miles(missing: CaseBreakdown, remains: CaseBreakdown) -> Optional[float]:
+    """Great circle miles between the last seen point and where the body was found.
+
+    Missing Persons carry ``sighting.publicGeolocation`` and Unidentified Persons
+    carry ``circumstances.publicGeolocation``. Coverage is uneven, so a missing
+    value means no signal rather than no agreement.
+    """
+    import math
+
+    mine = missing.circumstances.geolocation
+    theirs = remains.circumstances.geolocation
+    if mine is None or theirs is None:
+        return None
+    if mine.latitude is None or mine.longitude is None or theirs.latitude is None or theirs.longitude is None:
+        return None
+
+    earth_radius_miles = 3958.8
+    lat_delta = math.radians(theirs.latitude - mine.latitude)
+    lon_delta = math.radians(theirs.longitude - mine.longitude)
+    haversine = (
+        math.sin(lat_delta / 2) ** 2
+        + math.cos(math.radians(mine.latitude)) * math.cos(math.radians(theirs.latitude))
+        * math.sin(lon_delta / 2) ** 2
+    )
+    return 2 * earth_radius_miles * math.asin(math.sqrt(haversine))
+
+
+def _score_distance(missing: CaseBreakdown, remains: CaseBreakdown) -> FieldScore:
+    """A weak signal, deliberately.
+
+    Paula Davis was matched from Missouri to Ohio after 22 years, so geography
+    must never block or veto a pair. It only nudges a close pair slightly ahead
+    of an equally good distant one.
+    """
+    miles = _distance_miles(missing, remains)
+    if miles is None:
+        return FieldScore(
+            "Distance", WEIGHT_DISTANCE, 0.0,
+            "no coordinates on at least one side, no signal", compared=False,
+        )
+    agreement = max(0.0, 1.0 - miles / DISTANCE_TOLERANCE_MILES)
+    return FieldScore(
+        "Distance", WEIGHT_DISTANCE, agreement, f"{miles:.0f} miles apart"
     )
 
 
@@ -544,11 +989,13 @@ def score_pair(missing: ParsedCase, remains: ParsedCase) -> MatchResult:
         _score_eye_color(missing.breakdown, remains.breakdown),
         _score_date_ordering(missing.breakdown, remains.breakdown),
         _score_markers(missing.breakdown, remains.breakdown),
+        _score_injuries(missing.breakdown, remains.breakdown),
         _score_height(missing.breakdown, remains.breakdown),
         _score_weight(missing.breakdown, remains.breakdown),
         _score_age_at_death(missing.breakdown, remains.breakdown),
         _score_hair_color(missing.breakdown, remains.breakdown),
         _score_clothing(missing.breakdown, remains.breakdown),
+        _score_distance(missing.breakdown, remains.breakdown),
     ]
     total = sum(score.points for score in scores)
     positive = [score for score in scores if score.weight > 0]
@@ -629,28 +1076,85 @@ def rank_case_sets(
     pair that was ever judged.
     """
     ranked: List[Dict[str, Any]] = []
+    review: List[Dict[str, Any]] = []
     for missing in missing_cases:
         for remains in unidentified_cases:
             if not plausible_pair(missing, remains, birth_year_window=birth_year_window):
                 continue
             result = score_pair(missing, remains)
+            entry = {
+                "missing": _case_label(missing),
+                "unidentified": _case_label(remains),
+                "result": result,
+            }
+            # Sort on score times coverage. A body with no height, weight, eye
+            # color or clothing recorded can only be scored on birth years, and
+            # on a small ceiling that can read high while telling you almost
+            # nothing. Coverage multiplies the score so a pair resting on three
+            # fields cannot outrank one judged on eight.
+            entry["rank_score"] = result.total * result.coverage
             if result.percent >= min_percent:
-                ranked.append(
-                    {
-                        "missing": _case_label(missing),
-                        "unidentified": _case_label(remains),
-                        "result": result,
-                    }
-                )
-    # Sort on the percentage, but pull pairs judged on thin evidence down the
-    # list. A body with no height, weight, eye color or clothing recorded can
-    # only be scored on birth years, and on a small ceiling that can read high
-    # while telling you almost nothing. Coverage multiplies the score so a pair
-    # resting on three fields cannot outrank one judged on eight.
-    ranked.sort(
-        key=lambda entry: entry["result"].total * entry["result"].coverage, reverse=True
-    )
-    return ranked
+                ranked.append(entry)
+            # Below the threshold but with a reason a human could resolve:
+            # suspect data, or a heavy field that could not be judged. The
+            # Davis and Fernandez identifications both came from people reading
+            # records, so these are the pairs worth surfacing rather than
+            # dropping.
+            if result.needs_review():
+                review.append(entry)
+    ranked.sort(key=lambda entry: entry["rank_score"], reverse=True)
+    review.sort(key=lambda entry: entry["rank_score"], reverse=True)
+    # Entries already on the ranked list do not need to appear twice.
+    ranked_ids = {id(entry["result"]) for entry in ranked}
+    review = [entry for entry in review if id(entry["result"]) not in ranked_ids]
+    return ranked, review
+
+
+# How many identifying fields a case actually carries, before scoring anything.
+_MATCHABLE_FIELDS = (
+    "birth years", "sex", "ethnicity", "eye color", "height", "weight",
+    "hair color", "permanent marks", "injuries", "coordinates",
+)
+
+
+def matchability(case: ParsedCase) -> Dict[str, Any]:
+    """How much usable identifying data a case carries.
+
+    Volunteers describe the hardest cases as skeletal remains with no skull and
+    no photo, where the pool of possible missing people is enormous, or as Does
+    with no reconstruction at all. A low score on such a case is expected, not a
+    dead end, and saying so up front stops that being read as a failure.
+    """
+    breakdown = case.breakdown
+    available: List[str] = []
+    if breakdown.age.time_frames and breakdown.age.time_frames.birth_years.is_resolved:
+        available.append("birth years")
+    for label, value in (
+        ("sex", breakdown.demographics.sex),
+        ("ethnicity", ",".join(e.name for e in breakdown.demographics.ethnicities)),
+        ("eye color", breakdown.physical_description.eye_color),
+        ("height", str(breakdown.physical_description.height_min_inches or "")),
+        ("weight", str(breakdown.physical_description.weight_min_pounds or "")),
+        ("hair color", breakdown.physical_description.hair_color),
+    ):
+        if value and _normalise(value) not in _UNKNOWN_VALUES:
+            available.append(label)
+    if breakdown.physical_features.items:
+        available.append("permanent marks" if _marker_keywords(breakdown) else "injuries")
+    if breakdown.circumstances.geolocation is not None:
+        available.append("coordinates")
+
+    count = len(available)
+    if count >= 8:
+        verdict = "well documented, a match is findable"
+    elif count >= 5:
+        verdict = "partially documented, expect partial coverage"
+    else:
+        verdict = (
+            "little to match on, likely skeletal or unreconstructed remains. "
+            "A low score here is expected and is not a dead end"
+        )
+    return {"Available": available, "Count": count, "Verdict": verdict}
 
 
 def _case_label(case: ParsedCase) -> Dict[str, Any]:
@@ -761,30 +1265,48 @@ def _score_batch(args: argparse.Namespace, as_json: bool) -> int:
         f"parsed {len(missing_cases)} missing and {len(remains_cases)} unidentified cases",
         file=sys.stderr,
     )
-    ranked = rank_case_sets(missing_cases, remains_cases, min_percent=args.min_percent)
+    ranked, review = rank_case_sets(missing_cases, remains_cases, min_percent=args.min_percent)
 
     if as_json:
-        print(json.dumps([
-            {**entry["missing"], **entry["unidentified"], "result": entry["result"].to_dict()}
-            for entry in ranked
-        ], indent=2))
+        print(json.dumps({
+            "ranked": [
+                {**entry["missing"], **entry["unidentified"], "result": entry["result"].to_dict()}
+                for entry in ranked
+            ],
+            "review": [
+                {
+                    **entry["missing"],
+                    **entry["unidentified"],
+                    "reasons": entry["result"].needs_review(),
+                    "result": entry["result"].to_dict(),
+                }
+                for entry in review
+            ],
+        }, indent=2))
         return 0
 
-    if not ranked:
-        print(f"no pair scored above {args.min_percent}%")
+    if not ranked and not review:
+        print(f"no pair scored above {args.min_percent}%, and nothing needed review")
         return 0
-    for entry in ranked:
-        missing, remains, result = entry["missing"], entry["unidentified"], entry["result"]
-        # Lead with the ranking score, not the percentage. The list is sorted on
-        # total times coverage, and showing only the percentage made a pair with
-        # thin evidence look like it was out of order.
-        print(
-            f"rank {result.total * result.coverage:6.1f}  "
-            f"({result.percent:3.0f}% of {result.coverage * 100:3.0f}% judged)  "
-            f"{missing.get('Name') or missing.get('Case Number')} "
-            f"<-> {remains.get('Name') or remains.get('Case Number')}"
-        )
-        print(f"        {result.explain()}")
+
+    for title, entries in (("Ranked", ranked), ("Worth a human look", review)):
+        if not entries:
+            continue
+        print(f"\n{title}:")
+        for entry in entries:
+            missing, remains, result = entry["missing"], entry["unidentified"], entry["result"]
+            # Lead with the ranking score, not the percentage. The list is sorted
+            # on total times coverage, and showing only the percentage made a
+            # pair with thin evidence look like it was out of order.
+            print(
+                f"  rank {entry['rank_score']:6.1f}  "
+                f"({result.percent:3.0f}% of {result.coverage * 100:3.0f}% judged)  "
+                f"{missing.get('Name') or missing.get('Case Number')} "
+                f"<-> {remains.get('Name') or remains.get('Case Number')}"
+            )
+            print(f"      {result.explain()}")
+            for reason in result.needs_review():
+                print(f"      review: {reason}")
     return 0
 
 

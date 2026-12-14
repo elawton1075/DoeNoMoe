@@ -22,7 +22,7 @@ pip install -r requirements.txt
 # 5 most recent missing persons cases
 .venv/bin/python MissingPerson.py --take 5
 
-# 228 tests, fully offline
+# 264 tests, fully offline
 .venv/bin/python -m unittest discover -s UnitTests -t .
 ```
 
@@ -341,6 +341,24 @@ Read the **coverage** alongside the percentage. A field with no data on either s
 
 A heavy immutable field that was compared and failed drags the ceiling down too, so weak agreement elsewhere cannot carry a pair whose decisive field disagrees.
 
+### Where the matching rules come from
+
+The weights and rules were tuned against one real pair, MP21441 against UP735, and against how volunteers who do this by hand actually work.
+
+**Documented identifications**, from the [r/gratefuldoe](https://www.namus.gov/) community:
+
+- **Paula Beverly Davis**, missing from Missouri since 1987, identified in 2009. Her sister searched NamUs and matched a description of her **unique unicorn and rose tattoos** to an unidentified decedent record in Ohio. Cross state, 22 years later. This is why marker *specificity* is scored rather than just marker presence, and why geography never blocks or vetoes a pair.
+- **Ronald Norman**, entered as a missing person in 2008, the first positive identification from NamUs's automated cross-matching in 2011, on matching **clothing, dental traits, and a skull injury**. This is why injuries are a separate category from generic marks, and why clothing is compared on the described item rather than on category alone.
+- **Luis Fernandez**, missing from Nebraska since 2007, matched after a **citizen sleuth spotted overlapping details** and alerted investigators. This is why batch mode returns a review list rather than only pairs above a threshold.
+
+**Practitioner guidance**, from the same thread:
+
+- Search last contact dates **up to a few months after the Doe was found**, in case the missing person's last contact date is inaccurate. This is why the date ordering penalty softens with the size of the overshoot rather than switching off. It never switches off, because a body cannot predate the person.
+- Height and weight **can be inaccurate**, so don't put sole basis in them. Both are low weighted with tolerance.
+- Transcription errors happen, including a 63 inch height read as 6 foot 3. Out of range measurements are flagged as suspect and sent to review rather than scored as a mismatch.
+- Search the Doe's state **and surrounding states**, then drop the state filter. Many missing persons lists are never uploaded to NamUs at all, which is a limit this tool cannot fix.
+- Skeletal remains with no skull and no photo mean **very little to match on**. `matchability()` says so plainly, so a low score on such a case reads as expected rather than as a dead end.
+
 ### Permanent marks
 
 NamUs has **no structured dental, fingerprint, or DNA field**. Permanent marks exist only as free text in `physicalFeatureDescriptions`, real values like `"Rose tattoo"` and `"Surgical scar"`. Marker keywords are extracted by pattern and compared as sets.
@@ -373,7 +391,7 @@ Tests live under `UnitTests/` (a Python package, it has `__init__.py`) and run f
 | `test_mapping.py` | 47 | Serialized `Breakdown` shape and raw-blob pruning, the text report, normalized dicts, the search payload allow-list, client-side filters |
 | `test_real_case_validation.py` | 6 | Five genuine live cases pushed through every hop: typed model, serialized `Breakdown`, text report, normalized row |
 | `test_time_frames.py` | 62 | Birth years, death years, condition buckets, PMI units, reversed bounds, and the zero sentinel |
-| `test_case_match.py` | 42 | Weights, tolerance curves, date ordering, marker extraction, coverage, and batch ranking |
+| `test_case_match.py` | 78 | Weights, tolerance curves, date ordering, marker specificity, injuries, certainty, suspect data, coverage, batch ranking |
 
 The `live_*.json` fixtures are verbatim API responses. They don't carry the hand-added `Case Set` key the curated fixtures do, each names its own case set. Each live case covers a path the rule tests don't reach alone: a postmortem interval in years, the zero year-of-death sentinel, tribal land flags with a lone year-of-death bound, an open-ended year of death, and a missing-person case with a vehicle plus sighting geolocation.
 
@@ -382,6 +400,13 @@ One rule per test, named after the behavior it pins, so a failure names what bro
 ```bash
 .venv/bin/python -m unittest discover -s UnitTests -t .
 ```
+
+## Sources
+
+- Matching guidance and documented identifications: r/gratefuldoe thread, "Tips on how to compare missing persons with unidentified individuals?" — https://www.reddit.com/r/gratefuldoe/comments/1v2kdmk/tips_on_how_to_compare_missing_persons_with/
+  - Paula Beverly Davis, Ronald Norman, and Luis Fernandez cases described there
+  - Practitioner tips on date tolerance, inaccurate measurements, transcription errors, and staged state widening
+- The MP21441 / UP735 pair, which is what the scorer's weights were tuned against. `UnitTests/test_case_match.py` rebuilds it as a fixture.
 
 ## Roadmap
 

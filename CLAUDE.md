@@ -46,6 +46,10 @@ Run the tests before and after any change. The suite is the safety net, it cover
 
 **A lone bound stays open.** "At least 40" does not rule out someone older, so the other side stays `null` rather than being filled from the known one. This matches how `ValueRange.overlaps` already treats a single bound.
 
+**Marker matching needs detail on both sides.** A bare kind like "fracture" with no subject and no location cannot confirm a match, or a skull injury agrees with a wrist fracture. Locations must be compatible when both are known. Also do not read `PhysicalFeatureItem.type` as a described subject: it holds the NamUs feature category, a label like "Tattoo", not anything the record says about the mark.
+
+**The date ordering penalty softens, it never switches off.** A missing person's last contact date is often recorded late, so a small overshoot costs less. But a body cannot predate the person, and a blanket exemption once let MP21441 climb to 55%.
+
 **Do not weight geography or agency.** County, city, state, and investigating agency are deliberately unscored in `CaseMatch.py`. A body and a missing person in the same county is common, and it is what made the MP21441 / UP735 pair look like a match. Same for sex and ethnicity, which are capped at weight 6 because they rule people out rather than confirm a match.
 
 **Read coverage alongside a match percentage.** A field with no data on either side leaves the ceiling, so a pair judged on three fields can read high while telling you nothing. Batch mode sorts on score times coverage for that reason.
