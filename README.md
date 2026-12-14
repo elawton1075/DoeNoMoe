@@ -22,7 +22,7 @@ pip install -r requirements.txt
 # 5 most recent missing persons cases
 .venv/bin/python MissingPerson.py --take 5
 
-# 122 tests, fully offline
+# 186 tests, fully offline
 .venv/bin/python -m unittest discover -s UnitTests -t .
 ```
 
@@ -42,10 +42,12 @@ If you use JetBrains IDEs, point the interpreter at `.venv/bin/python` via **Fil
 | `CaseOrchestrator.py` | Fetches Missing + Unidentified in parallel, parses them, prints a text report or JSON |
 | `CaseCounts.py` | Count-only CLI across all three case sets, never fetches detail records |
 | `CaseParser.py` | Parses raw NamUs payloads into typed models, plus the shared `has_case_photo` rule |
+| `CaseTimeFrames.py` | Every date, age, and interval rule, plus the condition buckets and their confidence |
 | `CaseModels/` | 22 typed dataclasses for parsed case details, one file per class |
 | `UnitTests/test_parsing.py` | Raw payload → typed models: source fields, ages, birth-year projection, photo presence |
 | `UnitTests/test_mapping.py` | Parsed data → output shapes: `Breakdown`, text report, normalized dicts, search payload, filters |
 | `UnitTests/test_real_case_validation.py` | Five live NamUs cases pushed through every hop of the pipeline |
+| `UnitTests/test_time_frames.py` | Birth years, death years, condition buckets, PMI units, and the sentinels |
 | `UnitTests/fixtures/` | Captured API payloads the tests run against |
 
 ## How the API is used
@@ -208,6 +210,81 @@ missing.breakdown.age.projected_birth_years.overlaps(
 
 `CaseParser.parse_case_object(case, case_set)` returns a typed `ParsedCase` before serialization, if you want the objects rather than the dict.
 
+## Time frames
+
+`CaseTimeFrames.py` owns every date, age, and interval rule. `CaseParser` calls into it rather than doing date math itself.
+
+Each resolved value carries a **confidence** so matching can weigh it:
+
+| Level | Means |
+|---|---|
+| `exact` | Came straight from a NamUs date field |
+| `derived` | We computed it, from an age and a date, or from a forensic estimate |
+| `unknown` | Nothing usable was on the record |
+
+Two ranges carry the comparison signal across case sets: **birth years** and **death years**, both compared with `ValueRange.overlaps()`. A missing person has a birth frame and no death frame, since the case set isn't resolved as deceased.
+
+```python
+frames = parsed.breakdown.age.time_frames
+frames.birth_years.overlaps(other.breakdown.age.time_frames.birth_years)
+```
+
+In the JSON, `Age.Time Frames` holds the resolved ranges with their confidence and the evidence behind each:
+
+```json
+"Time Frames": {
+  "Birth Years": {"Min": 1957, "Max": 1975, "Confidence": "exact", "Source": "namus estimated year of birth"},
+  "Death Years": {"Min": 1997, "Max": 2000, "Confidence": "exact", "Source": "namus estimated year of death"},
+  "Remains Condition": "SKELETAL_PARTIAL",
+  "Date Found": "2000-12-01",
+  "Postmortem Interval Months": 24.0,
+  "Death Years From PMI": {"Min": null, "Max": 1998, "Confidence": "derived", "Source": "date found minus postmortem interval"},
+  "Death Years From Condition": {"Min": 1999, "Max": 2000, "Confidence": "derived", "Source": "date found minus 12 months implied by SKELETAL_PARTIAL"}
+}
+```
+
+Both death estimates are emitted rather than blended into one number, so matching can pick. In the case above the three sources disagree: NamUs says 1997 to 2000, the PMI says 1998, the skeletal condition says 1999 to 2000.
+
+### Order of preference
+
+**Birth years**: an exact NamUs birth date or year of birth for missing persons, else the age when missing projected back from the last seen date. For unidentified, NamUs's own `estimatedYearOfBirth*` estimate, else the estimated age range projected back from the date found.
+
+**Death years**: NamUs's `estimatedYearOfDeath*`, else the date found minus the postmortem interval, else the year found. NamUs's own estimate wins because it covers far more cases: across 1000 live unidentified cases the death year appears in 726 and the postmortem interval in only 252.
+
+The lower bound on a derived death year stays open. A PMI is an estimate, and ruling out an earlier death would create false unmatches.
+
+### Postmortem interval
+
+Normalised to months. Live data includes Years (63 cases), Months (58), Days (41), Weeks (28), Hours (8), and Minutes (4), plus one case whose unit did not parse. A unit that can't be read yields no interval rather than being treated as zero.
+
+### Remains condition
+
+`detailsOfRecovery.conditionOfRemains` was parsed but never used in any time calculation. It now buckets into a decomposition state. Keyed on the NamUs id integer, since the id is stable while NamUs can reword the label.
+
+| id | Value | Bucket |
+|---|---|---|
+| 1 | Recognizable face | recent |
+| 2 | Traumatic injuries | non temporal |
+| 3 | Decomposing/putrefaction | decomposing |
+| 4 | Insect/animal activity | non temporal |
+| 5 | Charred/burned | charred |
+| 6 | Mummified | mummified |
+| 7 | Near complete or complete skeleton | skeletal complete |
+| 8 | Partial skeletal parts only | skeletal partial |
+| 9 | Partial remains with soft tissues | soft tissue partial |
+
+Two of these describe cause or secondary findings rather than duration, so they get a non temporal bucket that contributes no death year at all, instead of pretending the death was recent.
+
+The condition adjusted death year widens backward from the date found by a minimum interval from forensic taphonomy literature, cited in the code. **Treat these as estimates.** Across the live cases that report both a condition and a PMI, the signal is weak: complete skeleton had a median PMI of 6 months with a p10 of 0 and a p90 of 36, and mummified ran 0 to 12 months. Decomposition state correlates with time since death, it does not measure it. Weight it lightly.
+
+### Sentinels and odd data
+
+- NamUs stores `0` for an unknown year bound (90 of 1000 cases). Zero is not a year, so it's dropped, not floored or capped.
+- NamUs sends **reversed bounds** on real records. Case 5296 had `estimatedAgeFrom: 53` with `To: 44`, and birth years 1939 down to 1930. Reversed pairs are ordered, since that recovers what was sent rather than inventing anything. Left reversed, `overlaps()` returns false for years the range plainly contains.
+- A one sided age leaves the other birth year **open**. "At least 40" does not rule out someone older.
+- `dateFound` is always a clean `YYYY-MM-DD` string with no time component.
+- There is no exhumed, burial, or interment field anywhere in the payloads, so `conditionOfRemains` is the only structured time signal available.
+
 ## Filter behaviour
 
 The filter flags are **inert** in `CaseOrchestrator.py`, `MissingFullExport.py`, `UnidentifiedFullExport.py`, and `CaseCounts.py`.
@@ -225,8 +302,9 @@ Tests live under `UnitTests/` (a Python package, it has `__init__.py`) and run f
 | File | Tests | Covers |
 |---|---|---|
 | `test_parsing.py` | 71 | Which raw NamUs field becomes which typed value, the age and birth-year rules, `ValueRange` overlap rules, the expanded models, photo presence |
-| `test_mapping.py` | 45 | Serialized `Breakdown` shape and raw-blob pruning, the text report, normalized dicts, the search payload allow-list, client-side filters |
+| `test_mapping.py` | 47 | Serialized `Breakdown` shape and raw-blob pruning, the text report, normalized dicts, the search payload allow-list, client-side filters |
 | `test_real_case_validation.py` | 6 | Five genuine live cases pushed through every hop: typed model, serialized `Breakdown`, text report, normalized row |
+| `test_time_frames.py` | 62 | Birth years, death years, condition buckets, PMI units, reversed bounds, and the zero sentinel |
 
 The `live_*.json` fixtures are verbatim API responses. They don't carry the hand-added `Case Set` key the curated fixtures do, each names its own case set. Each live case covers a path the rule tests don't reach alone: a postmortem interval in years, the zero year-of-death sentinel, tribal land flags with a lone year-of-death bound, an open-ended year of death, and a missing-person case with a vehicle plus sighting geolocation.
 
