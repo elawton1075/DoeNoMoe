@@ -12,6 +12,8 @@ NamUs already does some matching, but most matches still come from people search
 
 The long term goal is to discover possible matches automatically and (eventually) report them back to NamUs.
 
+The matching rules are not invented here. They are tuned against documented identifications and against how volunteers who work these cases by hand actually do it, which is recorded in [Sources](#sources) and explained where each rule appears.
+
 ## Quick start
 
 ```bash
@@ -21,6 +23,9 @@ pip install -r requirements.txt
 
 # 5 most recent missing persons cases
 .venv/bin/python MissingPerson.py --take 5
+
+# score one missing case against one unidentified case
+.venv/bin/python CaseMatch.py --missing-id 21441 --unidentified-id 735
 
 # 264 tests, fully offline
 .venv/bin/python -m unittest discover -s UnitTests -t .
@@ -306,16 +311,18 @@ The rule is that **fields which cannot change carry the score.**
 | Weight | Field | Why |
 |---|---|---|
 | 30 | Birth years | The one field that actually separates people |
+| 14 | Injuries | A healed skull fracture narrows the field far more than a mark |
 | 12 | Eye color | Immutable, and reasonably rare |
-| 10 | Permanent marks | Tattoos, scars, amputations. Close to conclusive when shared |
 | 10 | Date ordering | A body found before someone went missing is a large penalty |
-| 6 | Height | Mutable, measurement noise |
-| 6 | Weight | Mutable, varies most |
+| 10 | Permanent marks | Tattoos, scars, amputations. Scored on specificity |
+| 6 | Height | Mutable, and scaled by how the record measured it |
+| 5 | Weight | Mutable, varies most |
 | 6 | Age at death | An estimate from dental or skeletal evidence |
 | 6 | Sex | Immutable but does not discriminate |
 | 6 | Ethnicity | Immutable but does not discriminate |
-| 6 | Clothing | Weak, blue jeans is the most common thing anybody wears |
+| 6 | Clothing | Compared on the item, but still weak |
 | 4 | Hair color | It grays |
+| 4 | Distance | Weak nudge, never a filter |
 
 County, city, state, and investigating agency are **not scored at all**. A body and a missing person in the same county is common, and it's what makes pairs look tempting.
 
@@ -329,23 +336,44 @@ Scoring is **steep then flat**. Inside half the tolerance the score barely moves
 
 Birth year tolerance follows the `Confidence` from `CaseTimeFrames`: an exact NamUs date earns no slack, a projected range earns some. The missing person side is usually solid, the remains side is an estimate.
 
+**Height and weight are scaled by certainty.** NamUs carries `heightCertainty` and `weightCertainty`, and a measured value outscores an estimated one.
+
+### Date ordering
+
+A body found before the person was last seen is a large penalty, and the penalty **softens with the overshoot rather than switching off**.
+
+A missing person's last contact date is often recorded late, so a small gap is likelier a recording artifact than a contradiction. But a body cannot predate the person however sloppy the record is, so the penalty never disappears. A two day gap costs almost the full penalty, a 60 day gap costs a quarter of it.
+
+A blanket exemption was tried and let the MP21441 pair climb to 55%.
+
 ### Reading the output
 
 ```
-Score -30.0 of 42 (0%), judged on 69% of the comparable fields.
+Score -27.6 of 49 (0%), judged on 61% of the comparable fields.
 Strongest agreement: Sex, both Male
 Biggest conflict: Date Ordering, remains found 2 day(s) BEFORE the person was last seen
+Not compared, one side had no data: Eye Color, Permanent Marks, Injuries, Age At Death
 ```
 
 Read the **coverage** alongside the percentage. A field with no data on either side leaves the ceiling, so a pair judged on three fields cannot be trusted for being confident. Batch mode sorts on score times coverage for that reason, and leads with the ranking score rather than the percentage.
 
 A heavy immutable field that was compared and failed drags the ceiling down too, so weak agreement elsewhere cannot carry a pair whose decisive field disagrees.
 
+**Suspect data** is flagged separately rather than scored as a mismatch. A height of 120 inches is a transcription error, not a real disagreement.
+
+**The review list** surfaces pairs a threshold would drop, because the identifications below were all found by people reading records. Only heavy fields and suspect data make that list. Permanent marks and injuries are excluded by name, since they're absent on nearly every record and listing them put every pair on the list for the same unhelpful reason.
+
+### Matchability
+
+`matchability()` says how much usable identifying data a case carries.
+
+A skeletal Doe with no skull and no photo has almost nothing to match on, and the pool of possible missing people is enormous. A low score on such a case is **expected, not a dead end**, and saying so stops that being read as a failure.
+
 ### Where the matching rules come from
 
 The weights and rules were tuned against one real pair, MP21441 against UP735, and against how volunteers who do this by hand actually work.
 
-**Documented identifications**, from the [r/gratefuldoe](https://www.namus.gov/) community:
+**Documented identifications**, from the r/gratefuldoe community (see [Sources](#sources)):
 
 - **Paula Beverly Davis**, missing from Missouri since 1987, identified in 2009. Her sister searched NamUs and matched a description of her **unique unicorn and rose tattoos** to an unidentified decedent record in Ohio. Cross state, 22 years later. This is why marker *specificity* is scored rather than just marker presence, and why geography never blocks or vetoes a pair.
 - **Ronald Norman**, entered as a missing person in 2008, the first positive identification from NamUs's automated cross-matching in 2011, on matching **clothing, dental traits, and a skull injury**. This is why injuries are a separate category from generic marks, and why clothing is compared on the described item rather than on category alone.
@@ -359,11 +387,22 @@ The weights and rules were tuned against one real pair, MP21441 against UP735, a
 - Search the Doe's state **and surrounding states**, then drop the state filter. Many missing persons lists are never uploaded to NamUs at all, which is a limit this tool cannot fix.
 - Skeletal remains with no skull and no photo mean **very little to match on**. `matchability()` says so plainly, so a low score on such a case reads as expected rather than as a dead end.
 
-### Permanent marks
+### Permanent marks and injuries
 
-NamUs has **no structured dental, fingerprint, or DNA field**. Permanent marks exist only as free text in `physicalFeatureDescriptions`, real values like `"Rose tattoo"` and `"Surgical scar"`. Marker keywords are extracted by pattern and compared as sets.
+NamUs has **no structured dental, fingerprint, or DNA field**. Permanent marks exist only as free text in `physicalFeatureDescriptions`, real values like `"Rose tattoo"` and `"Surgical scar"`.
 
-No recorded markers on either side is treated as **unknown, not disagreement**, since agencies often record none at all.
+Markers are scored on **specificity**, not just presence, because the Davis identification came from a *unique* tattoo rather than from both people having one:
+
+- A named subject ("unicorn tattoo") scores well above a bare kind ("tattoo")
+- Both sides need detail. A bare "fracture" with no subject and no location cannot confirm anything, or a skull injury would agree with a wrist fracture
+- Locations must be compatible when both are known
+- The smaller subject set must be contained in the larger, so a bare "rose" matches a "rose and unicorn" but not a "skull"
+
+Injuries are tracked as their own category, weighted above generic marks, because the Norman match came through a skull injury rather than through the presence of any mark.
+
+No recorded markers or injuries on either side is treated as **unknown, not disagreement**, since agencies often record none at all.
+
+One caveat: `PhysicalFeatureItem.type` is the NamUs category label, not a description of the mark, so it is deliberately not read as a subject.
 
 ### Batch mode
 
@@ -413,7 +452,18 @@ One rule per test, named after the behavior it pins, so a failure names what bro
 - [x] Fetch and normalize Missing Persons case data
 - [x] Fetch and normalize Unidentified Persons case data
 - [x] Fetch and normalize Unclaimed Persons case data
-- [ ] Cross-set matching heuristics (age range, date consistency, geography, sex, ethnicity)
+- [x] Normalized time frames: birth and death year ranges with a confidence on each
+- [x] Cross-set matching heuristics (`CaseMatch.py`, weighted toward fields that cannot change)
+- [x] Confidence-scored match output with a per field breakdown and a review list
+- [ ] Staged state widening in batch mode (same state, then surrounding, then nationwide)
 - [ ] AI-assisted narrative similarity (circumstances vs. recovery details, physical features)
-- [ ] Confidence-scored match report generation
+- [ ] Facial comparison. The API carries photos but nothing here compares them, and that is what volunteers do first when a Doe has a reconstruction
 - [ ] Submission workflow back to NamUs
+
+### Known limits
+
+- **NamUs has no structured dental, fingerprint, or DNA field.** Permanent marks are free text only, so marker matching is keyword extraction over prose.
+- **Records missing from NamUs entirely.** Many missing persons lists and older unidentified cases are never uploaded, which no amount of matching can fix.
+- **The marker keyword lists are unverified.** The Davis record is not in NamUs, so real tattoo descriptions have not been checked against the extractor.
+- **The weights are tuned against one pair.** MP21441 against UP735. More pairs would be worth checking them against.
+- **No facial comparison.** See the roadmap.
